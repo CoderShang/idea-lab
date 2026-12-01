@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="面向坐班族的工位健康伴侣：按间隔提醒起身活动与小口补水，带活动倒计时、饮水记录、随机拉伸建议与今日统计，并把久坐折算为吸烟量与寿命损耗，纯静态、零依赖、数据仅保存在本机。">
+<meta name="description" content="面向坐班族的工位健康伴侣：按间隔提醒起身活动与小口补水，带活动倒计时、饮水记录、随机拉伸建议与今日统计，并按久坐与活动时长折算预期寿命损耗，纯静态、零依赖、数据仅保存在本机。">
 <meta name="theme-color" content="#0b0b0d">
 <!-- 图标内联为 data URI，避免浏览器额外请求 /favicon.ico。图标里那句 sr2 只是版本标记：
      换掉它能逼浏览器把这份图标当成一条新记录重新入库，外观完全不变，用于刷新 Windows 通知头部的站点图标 -->
@@ -26,11 +26,11 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .seal svg{width:86%;height:86%;display:block}
 .brand h1{font-size:clamp(1.1875rem,1.1vw,1.375rem);font-weight:600;letter-spacing:.05em;line-height:1.25}
 .brand p{font-size:clamp(.6875rem,.55vw,.75rem);color:var(--dim);letter-spacing:.14em;margin-top:3px}
-.stats{display:flex;gap:clamp(7px,.7vw,10px);flex-wrap:wrap}
-.stat{min-width:clamp(92px,7vw,120px);padding:clamp(8px,.7vw,11px) clamp(12px,.9vw,16px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
+.stats{display:flex;flex:1 1 auto;justify-content:flex-end;gap:clamp(8px,.75vw,11px);flex-wrap:wrap}
+.stat{flex:1 1 0;min-width:clamp(88px,6.6vw,112px);padding:clamp(9px,.78vw,12px) clamp(13px,1vw,18px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
 .stat b{display:block;font-size:clamp(1.25rem,1.2vw,1.5rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 .stat span{font-size:clamp(.6875rem,.58vw,.75rem);color:var(--muted);letter-spacing:.08em}
-/* 久坐伤害折算：吸烟量与寿命损耗用警示色，与正常的金色统计区分；
+/* 寿命折损：用警示色，与正常的金色统计区分；
    标签里的「约等于」用文字而不是 ≈ 符号，小字号下符号容易看不清、被误读 */
 .stat.warn{border-color:rgba(201,96,79,.34);background:linear-gradient(160deg,rgba(201,96,79,.1),var(--panel))}
 .stat.warn b{color:#e28b7f}
@@ -78,6 +78,55 @@ body.tipjar-open{overflow:hidden}
 .timer-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,.9vw,14px);background:linear-gradient(160deg,#17150f,#101013);border:1px solid var(--line);border-radius:clamp(14px,1vw,16px);padding:clamp(18px,1.6vw,26px) clamp(16px,1.3vw,22px);--ringc:var(--gold);transition:border-color .4s,background .4s}
 .timer-card.resting{--ringc:var(--green);border-color:rgba(85,176,124,.4);background:linear-gradient(160deg,#121a15,#101013)}
 .timer-card.paused{--ringc:#807c70;border-color:var(--line2)}
+/* 工位场景：侧面视角，整幅按「1 个 SVG 单位 ≈ 2 cm」这同一把尺子画，
+   站姿身高 87.5（175 cm，头身比约 7.6）、桌面离地 37.6（75 cm）、椅面离地 24.8（50 cm）、
+   24 寸屏高 15.4（31 cm），人、桌椅和电脑不再各画各的比例。
+   坐着时轻呼吸、双手落在桌面上；坐满到点从椅子里站起来，站在椅子前方、双臂向斜上张开伸展。
+   颜色跟随计时状态：久坐金 / 活动绿 / 暂停灰，暂停时定格并压暗。
+   小人放在标题右边，不占计时卡里圆环的空间 */
+.scene{flex:none;width:clamp(104px,10vw,128px);aspect-ratio:140/108;margin-left:clamp(4px,.9vw,14px);color:var(--gold);transition:color .4s,opacity .3s}
+.scene svg{display:block;width:100%;height:100%;overflow:visible}
+.scene-floor{fill:#000;opacity:.4}
+.scene-furniture{fill:none;stroke:#4e4a41;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.scene-desk{fill:#1e1b15;stroke:#4e4a41;stroke-width:2.4;stroke-linejoin:round}
+.scene-chair{fill:#1e1b15;stroke:#4e4a41;stroke-width:2.2;stroke-linejoin:round}
+.scene-screen{fill:#171a1c;stroke:#4e4a41;stroke-width:2.2;stroke-linejoin:round}
+/* 显示器斜着放：屏面朝小人，观者看到的是压缩过的梯形屏面 + 右侧一条侧厚，不再是正对观者的方屏 */
+.scene-screen-glow{fill:currentColor;opacity:.16}
+.scene-screen-side{fill:#101113;stroke:#3f3b33;stroke-width:1.8;stroke-linejoin:round}
+.scene-mug{fill:#26231c;stroke:#6b6455;stroke-width:2;stroke-linejoin:round}
+/* 身体：头、躯干、手掌用实心块面，四肢用圆头粗线；远侧那条手臂压暗一档，靠明暗分开左右手 */
+.scene-fig{fill:none;stroke:currentColor;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.scene-head,.scene-torso,.scene-hand{fill:currentColor;stroke:none}
+.scene-neck{stroke-width:3}
+.scene-arm{stroke-width:4}
+.scene-arm-far{stroke-width:4;opacity:.62}
+/* 坐、站各画一整套：坐姿半身在起身时抬 21 个单位（髋 73.4 → 52.4，正好是站姿髋高）并淡出，
+   站姿同时淡入，高度和姿态一起换，读起来就是「站了起来」 */
+.scene-rise{transition:transform .95s cubic-bezier(.3,1.06,.4,1)}
+.scene.standing .scene-rise{transform:translateY(-21px)}
+.scene-pose-sit{animation:scene-breathe 3.8s ease-in-out infinite;transform-box:view-box;transform-origin:46px 73px}
+.scene-pose-stand{opacity:0;animation:scene-sway 3.6s ease-in-out infinite;transform-box:view-box;transform-origin:44px 52px}
+.scene-legs-sit,.scene-legs-stand{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.scene-legs-stand{opacity:0}
+.scene-pose-sit,.scene-pose-stand,.scene-legs{transition:opacity .3s ease}
+.scene.standing .scene-pose-sit,.scene.standing .scene-legs-sit{opacity:0}
+.scene.standing .scene-pose-stand,.scene.standing .scene-legs-stand{opacity:1}
+/* 颜色跟着计时状态走：活动时间变绿，暂停变灰并定格（写在起身规则之后，优先级更高） */
+.scene.resting{color:var(--green)}
+.scene.paused{color:#807c70;opacity:.7}
+.scene.paused .scene-pose-sit,.scene.paused .scene-pose-stand{animation:none}
+@keyframes scene-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
+@keyframes scene-sway{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.2px) rotate(1deg)}}
+/* 中窄屏：英文副标题先让位，保证标题与右侧统计待在一行 */
+@media (max-width:860px){
+  .brand p{display:none}
+}
+@media (max-width:520px){
+  .scene{width:94px;margin-left:2px}
+  /* 手机上改两列等宽，避免拉伸后最后一行只剩一个过宽的卡片 */
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .ring-box{position:relative;width:clamp(170px,15vw,208px);height:clamp(170px,15vw,208px)}
 .ring-box svg{width:100%;height:100%;display:block;overflow:visible}
 .ring-track{fill:none;stroke:var(--line);stroke-width:9}
@@ -152,8 +201,8 @@ body.tipjar-open{overflow:hidden}
 .tips-more span{font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);line-height:1.6}
 .tips-link{flex:none;color:var(--gold);border-color:rgba(228,184,62,.42);background:rgba(228,184,62,.08);text-decoration:none}
 .tips-link:hover{border-color:var(--gold);color:var(--gold);background:rgba(228,184,62,.16)}
-/* 提醒横幅 */
-.banner{position:fixed;top:clamp(12px,2vh,26px);left:50%;z-index:60;display:flex;align-items:center;gap:10px;max-width:min(92vw,540px);padding:clamp(10px,.9vw,14px) clamp(14px,1.2vw,18px);background:#1a1710;border:1px solid rgba(228,184,62,.55);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.6);color:var(--text);font-size:clamp(.84375rem,.75vw,.9375rem);cursor:pointer;opacity:0;transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s}
+/* 提醒横幅落在页面底部：页头右侧是小人场景，横幅压在上面会把人挡住 */
+.banner{position:fixed;bottom:clamp(14px,2.4vh,30px);left:50%;z-index:60;display:flex;align-items:center;gap:10px;max-width:min(92vw,540px);padding:clamp(10px,.9vw,14px) clamp(14px,1.2vw,18px);background:#1a1710;border:1px solid rgba(228,184,62,.55);border-radius:12px;box-shadow:0 -8px 36px rgba(0,0,0,.55);color:var(--text);font-size:clamp(.84375rem,.75vw,.9375rem);cursor:pointer;opacity:0;transform:translate(-50%,140%);transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s}
 .banner.show{opacity:1;transform:translate(-50%,0)}
 .banner.back{border-color:rgba(85,176,124,.55);background:#101a14}
 .banner i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:dot-blink 1.1s ease-in-out infinite}
@@ -210,7 +259,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 /* 刘海屏与手势条安全区（iOS 全屏、Android 挖孔屏） */
 @supports (padding:env(safe-area-inset-left)){
   .wrap{padding-left:max(clamp(16px,2vw,40px),env(safe-area-inset-left));padding-right:max(clamp(16px,2vw,40px),env(safe-area-inset-right));padding-bottom:max(clamp(28px,2.4vw,44px),env(safe-area-inset-bottom))}
-  .banner{top:calc(clamp(12px,2vh,26px) + env(safe-area-inset-top))}
+  .banner{bottom:calc(clamp(14px,2.4vh,30px) + env(safe-area-inset-bottom))}
   .cover{padding-top:max(clamp(16px,3vw,40px),env(safe-area-inset-top));padding-bottom:max(clamp(16px,3vw,40px),env(safe-area-inset-bottom))}
 }
 /* 补水 */
@@ -317,14 +366,90 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
       </div>
       <div>
         <h1>工位伴侣</h1>
-        <p>DESK MATE · SIT LESS, DRINK MORE</p>
+        <p>SIT LESS, DRINK MORE</p>
+      </div>
+      <!-- 工位场景：侧面视角。小人坐在桌前办公，坐满到点（mode=resting）从椅子里
+           站起来、停在椅子前方，双臂向斜上方张开伸展，暂停时压暗定格。
+           人、桌椅、显示器按同一把尺子（1 单位 ≈ 2 cm）画，比例不再各画各的；
+           小人只留一个圆脑袋、不画五官，显示器斜着摆、屏幕面朝着人 -->
+      <div class="scene" id="scene" aria-hidden="true">
+        <svg viewBox="0 0 140 108" focusable="false">
+          <ellipse class="scene-floor" cx="70" cy="101.4" rx="64" ry="1.8"/>
+          <!-- 椅子先画：人坐在 / 站在它前面，靠背与五星脚会从身体两侧露出来 -->
+          <g class="scene-chair">
+            <path d="M34.2 49.6C36.4 48 37.8 48.6 38.4 50.4C39.6 60 39.4 68.4 38.4 75.6H33.4C32.2 68 32.4 59 33.2 50.4C33.4 49.4 33.7 49.1 34.2 49.6Z"/>
+            <rect x="32.6" y="75.2" width="29.4" height="4" rx="2"/>
+          </g>
+          <g class="scene-furniture">
+            <path d="M47.4 79.2V88"/>
+            <path d="M47.4 88L35.4 96.2"/>
+            <path d="M47.4 88L59.4 96.2"/>
+            <circle cx="34.8" cy="97.6" r="1.9"/>
+            <circle cx="60" cy="97.6" r="1.9"/>
+          </g>
+          <!-- 桌子：桌面离地 75 cm；24 寸屏（53×30 cm）立在桌面上。进深收短到 54.4 单位
+               ≈ 109 cm，只从人面前伸到显示器后沿；远端一整块侧板落地、靠人这侧敞开给腿，
+               方向一眼就是「正对着小人」 -->
+          <rect class="scene-desk" x="108.4" y="65.2" width="3.6" height="33.8" rx="1.2"/>
+          <rect class="scene-desk" x="106.2" y="97.8" width="7.8" height="1.8" rx=".9"/>
+          <!-- 靠人这侧的桌腿画在人腿之前，让大小腿盖住它，读作桌腿在人腿外侧 -->
+          <path class="scene-furniture" d="M59.8 65.2V98.6"/>
+          <rect class="scene-desk" x="57.6" y="98.4" width="4.8" height="1.8" rx=".9"/>
+          <rect class="scene-desk" x="57.6" y="62.4" width="54.4" height="2.8" rx="1.4"/>
+          <g class="scene-furniture">
+            <rect x="77.8" y="60.9" width="12.4" height="1.5" rx=".75"/>
+            <rect x="83.4" y="56.2" width="1.9" height="4.7" rx=".6"/>
+          </g>
+          <path class="scene-screen" d="M71 43L95 40.8V55.2L71 57.8Z"/>
+          <path class="scene-screen-glow" d="M73.6 44.2L92.8 42.4V53.4L73.6 55.4Z"/>
+          <path class="scene-screen-side" d="M95 40.8L97.8 41.2V54.8L95 55.2Z"/>
+          <!-- 屏幕右侧的杯子，对应补水提醒 -->
+          <path class="scene-mug" d="M102 55.6h5.4v4.1a2.7 2.7 0 0 1-5.4 0z"/>
+          <path class="scene-furniture" d="M107.4 57.4a2.2 2.2 0 0 1 0 4.2"/>
+          <!-- 腿分坐、站两套：坐着时大腿横在椅面上、小腿垂到地面；站起来后双腿撑在椅子前方 -->
+          <g class="scene-legs scene-legs-sit">
+            <path d="M46.4 72.8L63 73.6" stroke-width="6"/>
+            <path d="M63 73.6L62.6 96.6" stroke-width="4.8"/>
+            <path d="M63 96.6L70 99" stroke-width="3.8"/>
+          </g>
+          <g class="scene-legs scene-legs-stand">
+            <path d="M41.4 52.4L38.6 75" stroke-width="5.8"/>
+            <path d="M44.8 52.4L47.4 75" stroke-width="5.8"/>
+            <path d="M38.6 75L37.8 95.6" stroke-width="4.8"/>
+            <path d="M47.4 75L48.2 95.6" stroke-width="4.8"/>
+            <path d="M37.8 95.6L45 98.6" stroke-width="3.8"/>
+            <path d="M48.2 95.6L54.4 98.4" stroke-width="3.8"/>
+          </g>
+          <!-- 上半身两套：坐姿轻呼吸、双手落在桌面上；站姿双臂向斜上张开，像伸展开来 -->
+          <g class="scene-fig">
+            <g class="scene-rise">
+              <g class="scene-pose scene-pose-sit">
+                <path class="scene-arm-far" d="M44.6 49.8L43.6 61.8L57.8 60.6"/>
+                <circle class="scene-hand" cx="59" cy="60.4" r="1.8"/>
+                <path class="scene-torso" d="M44.6 47.6C43.6 55 43.4 65 43.8 73.4H54.8C55.2 65 54.8 54 53.4 48.2C50.6 46.8 47 46.6 44.6 47.6Z"/>
+                <path class="scene-neck" d="M50 43.8L50.6 47.6"/>
+                <circle class="scene-head" cx="50.8" cy="37.6" r="6.2"/>
+                <path class="scene-arm" d="M53 49.8L53.2 61.4L66.6 60.4"/>
+                <circle class="scene-hand" cx="68" cy="60.2" r="2"/>
+              </g>
+            </g>
+            <g class="scene-pose scene-pose-stand">
+              <path class="scene-arm-far" d="M38.6 28.2L26.4 18.6L13.4 10.4"/>
+              <circle class="scene-hand" cx="12.2" cy="10" r="1.9"/>
+              <path class="scene-torso" d="M39.4 27.6C38.4 34 38.2 44 38.6 52.4H50C50.6 44 50.4 33 49.2 27.8C46.2 25.6 42.4 25.6 39.4 27.6Z"/>
+              <path class="scene-neck" d="M44.4 24.6L45 27.8"/>
+              <circle class="scene-head" cx="45.2" cy="18.6" r="6.2"/>
+              <path class="scene-arm" d="M49 28.4L60.6 18.4L73.8 10.2"/>
+              <circle class="scene-hand" cx="75" cy="9.8" r="2"/>
+            </g>
+          </g>
+        </svg>
       </div>
     </div>
     <div class="stats" aria-label="今日统计，含久坐健康伤害折算">
       <div class="stat"><b id="stStands">0</b><span>今日起身</span></div>
       <div class="stat"><b id="stSit">0 分</b><span>今日久坐</span></div>
-      <div class="stat warn" title="按昆士兰大学研究换算：久坐 1 小时约等于吸 2 根烟"><b id="stSmoke">0 根</b><span>约等于吸烟量</span></div>
-      <div class="stat warn" title="按昆士兰大学研究换算：久坐 1 小时约等于寿命减少 22 分钟"><b id="stLife">0 分</b><span>约等于寿命减少</span></div>
+      <div class="stat warn" title="久坐按每小时折损 22 分钟预期寿命计（Veerman 2012）；起身活动按 Ekelund 2016 的剂量-反应逐分钟抵消，每次起身再折 1.5 分钟打断收益（Dunstan 2012），合计满 60 分钟封顶"><b id="stLife">0 分</b><span>约等于寿命减少</span></div>
       <div class="stat"><b id="stRest">0 分</b><span>今日活动</span></div>
       <div class="stat"><b id="stWater">0 ml</b><span>今日饮水</span></div>
     </div>
@@ -523,7 +648,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 
   <footer class="foot">
     <p>提醒依赖页面保持打开，关闭页面即停止计时；设置、饮水量与统计仅保存在本机浏览器，不上传任何服务器。</p>
-    <p>久坐伤害按昆士兰大学研究换算：每坐 1 小时约等于吸 2 根烟、寿命减少 22 分钟（人民网、卫健委转载）；中科院 2022 年研究显示，久坐致死占全球死亡 8.8%，已逼近吸烟的 10.6%。</p>
+    <p>寿命折损按三项研究折算：每坐 1 小时约减少 22 分钟预期寿命（Veerman 等，2012 年队列换算）；起身活动不是简单抵扣，而是按 Ekelund 等 2016 年《柳叶刀》百万人荟萃的剂量-反应——每天 60 分钟中等强度活动可基本消除久坐的超额死亡风险，因此每分钟活动抵消约 1/60；每次起身打断再单独计 1.5 分钟等效活动（Dunstan 等 2012：每 20-30 分钟打断一次久坐可改善餐后血糖），最多计 20 分钟。活动与打断合计满 60 分钟封顶，多动不会把账算成「增寿」。</p>
     <p>任何计时器都替代不了真的站起来，也替代不了自己喝下那杯水。</p>
   </footer>
 </div>
@@ -613,10 +738,17 @@ const NOTIFY_ICON = notifyIcon(192, false);
 const NOTIFY_BADGE = notifyIcon(96, true);
 const RING_LEN=2*Math.PI*62;
 const DEFAULTS={sit:45,rest:5,sound:true,soundMode:'loop',notify:true,vibrate:true,cover:true,standOn:true,voice:true,water:true,wgap:60,wgoal:1700};
-/* 久坐伤害折算：昆士兰大学研究（人民网、卫健委转载）——每坐 1 小时，
-   身体损害约等于吸 2 根烟，寿命减少 22 分钟。 */
-const SMOKE_PER_HOUR = 2;
+/* 寿命折损模型：久坐按每小时折损 22 分钟预期寿命计（Veerman 等 2012 的队列换算，
+   即每坐 1 小时 ≈ 少活 22 分钟）；起身活动不是拿分钟直接相减，而是按 Ekelund 等
+   2016 年《柳叶刀》的剂量-反应削减久坐的超额死亡风险：几乎不活动时风险 +59%，
+   每天 25-35 分钟中等强度活动仍有 +30%，60-75 分钟基本回到不长时间久坐的水平。
+   折算成每分钟活动抵消 1/60、满 60 分钟封顶，正好对上这条曲线。
+   另外每次起身本身也算一点抵消（Dunstan 等 2012：每 20-30 分钟打断一次久坐，
+   餐后血糖与胰岛素明显改善），按每次折 1.5 分钟等效活动计入，最多折 20 分钟。 */
 const LIFE_LOSS_PER_HOUR = 22;
+const OFFSET_FULL_MIN = 60;
+const BREAK_BONUS_MIN = 1.5;
+const BREAK_BONUS_CAP = 20;
 const TIPS=[
   {t:'走动接水',d:'去接一杯水，绕房间慢走一圈，让下肢血液回流。'},
   {t:'站立扩胸',d:'十指交扣翻掌向上，向后伸展，打开久驼的胸腔。'},
@@ -721,10 +853,21 @@ function fmtDur(min, unit){
   const h = Math.floor(m/60), r = m % 60;
   return h + ' 小时' + (r ? ' ' + r + ' ' + u : '');
 }
-/* 吸烟量折算：按久坐秒数换算成根数，保留 1 位小数，整数不带 .0 */
-function fmtSmoke(sec){
-  const n = Math.round(sec / 3600 * SMOKE_PER_HOUR * 10) / 10;
-  return (Number.isInteger(n) ? String(n) : n.toFixed(1)) + ' 根';
+/* 今日寿命折损：三样东西相乘，不是相减——
+   ① 基准危害 = 久坐小时 × 22 分钟（Veerman 2012）；
+   ② 抵消比例 = 等效活动分钟 / 60，满 60 分钟封顶（Ekelund 2016 的曲线在
+      30 分钟处正好走完一半，所以这里按分钟线性折算最贴合那两个锚点）；
+   ③ 等效活动 = 真正活动过的分钟 + 起身打断折算（每次 1.5 分钟，最多 20 分钟；
+      Dunstan 2012：每 20-30 分钟打断一次久坐，餐后血糖与胰岛素明显改善）。
+   全程只做比例缩放：已经发生的久坐暴露不可撤销，活动再多也不会把结果压成
+   负数或算成「增寿」。 */
+function lifeLossMin(sitSec, restSec, stands){
+  const hours = sitSec / 3600;
+  if(hours <= 0) return 0;
+  const breakMin = Math.min(BREAK_BONUS_CAP, Math.max(0, stands || 0) * BREAK_BONUS_MIN);
+  const activeMin = restSec / 60 + breakMin;
+  const offset = Math.min(1, activeMin / OFFSET_FULL_MIN);
+  return hours * LIFE_LOSS_PER_HOUR * (1 - offset);
 }
 
 /* ---------------- 状态 ---------------- */
@@ -981,7 +1124,8 @@ function raiseAlert(kind, opts){
   notify(def.notifyTitle, val(def.notifyBody));
   speak(val(def.say));
   startAttention(kind);
-  showBanner(val(def.banner), '', 15000,
+  /* 横幅只做「知道一下」：文字读完即可收起，久压会一直盖住页面 */
+  showBanner(val(def.banner), '', 8000,
     kind === 'water' ? {label:'喝了 200 ml', fn:() => logWater(200)} : null);
   if(cfg.cover) showAlertCover(kind);
   if(alertPreview){
@@ -1436,6 +1580,11 @@ function render(){
   const card = $('timerCard');
   const cls = 'timer-card' + (mode === 'resting' ? ' resting' : mode === 'paused' ? ' paused' : '');
   if(card.className !== cls) card.className = cls;
+  /* 标题旁的小人：活动时间站起；从活动里暂停时也保持站立，免得一暂停就坐回去 */
+  const scene = $('scene');
+  const standing = mode === 'resting' || (mode === 'paused' && pausedFrom === 'resting');
+  const scls = 'scene' + (mode === 'resting' ? ' resting' : mode === 'paused' ? ' paused' : '') + (standing ? ' standing' : '');
+  if(scene.className !== scls) scene.className = scls;
   setText($('stateText'), mode === 'idle' ? '准备开始' : mode === 'sitting' ? '久坐计时中' : mode === 'resting' ? '活动时间' : '已暂停');
   const note = $('sessionNote');
   let html;
@@ -1455,8 +1604,7 @@ function render(){
   else { setText(main,'继续计时'); setText(skip,'跳过本轮'); skip.disabled = true; reset.disabled = false; }
   setText($('stStands'), String(stats.stands));
   setText($('stSit'), fmtDur(stats.sitSec/60));
-  setText($('stSmoke'), fmtSmoke(stats.sitSec));
-  setText($('stLife'), fmtDur(stats.sitSec / 3600 * LIFE_LOSS_PER_HOUR));
+  setText($('stLife'), fmtDur(lifeLossMin(stats.sitSec, stats.restSec, stats.stands)));
   setText($('stRest'), fmtDur(stats.restSec/60));
   setText($('stWater'), water.ml + ' ml');
   if(coverOpen && activeAlert === 'stand') $('coverTime').textContent = fmtClock(remain);
