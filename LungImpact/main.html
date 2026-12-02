@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="按每天吸烟支数、焦油与尼古丁含量，动态绘制肺部剖面在一天、一个月、一年、5 年、10 年、20 年的变化，换算累计焦油、FEV1 损失、肺龄增量与肺癌相对风险。纯静态科普页面，参数仅保存在本机。">
+<meta name="theme-color" content="#0b0b0d">
+<!-- 图标内联为 data URI，避免浏览器额外请求 /favicon.ico；lia6 只是版本标记，换掉可让浏览器重新入库 -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='3 0 42 42'><!--lia6--><rect x='3' width='42' height='42' rx='9.5' fill='%23e4b83e'/><g fill='%230b0b0d'><path d='M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z'/><path d='M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z' transform='translate(48 .5) scale(-1 1)'/><rect x='21.9' y='4.6' width='4.2' height='8.2' rx='2.1'/></g></svg>">
+<title>肺腑之言 · 吸烟伤害可视化</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b0b0d;--panel:#121216;--panel2:#17171d;--line:#26262e;--line2:#34343e;--text:#ece9e1;--muted:#a29e93;--dim:#6f6c64;--gold:#e4b83e;--green:#55b07c;--red:#c9604f;--rose:#e08a7e;--amber:#d59a52}
+html{-webkit-text-size-adjust:100%;font-size:clamp(15.5px,.18vw + 13.5px,16.5px)}
+body{background-color:var(--bg);background-image:radial-gradient(1200px 620px at 50% -10%,#1d1412 0%,rgba(11,11,13,0) 64%);background-repeat:no-repeat;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:1rem;line-height:1.55;min-height:100vh;min-height:100dvh}
+button{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(16px,2vw,40px) clamp(28px,2.4vw,44px)}
+/* 顶部 */
+.masthead{display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,1.4vw,26px);flex-wrap:wrap;padding:clamp(16px,1.5vw,24px) 0 clamp(14px,1.3vw,20px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:clamp(11px,.9vw,14px);min-width:0}
+.seal{width:clamp(50px,2.8vw,58px);height:clamp(50px,2.8vw,58px);flex:none;border:1px solid rgba(240,205,120,.55);border-radius:clamp(13px,.85vw,15px);background:linear-gradient(150deg,#cfaa52,#94701f);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 2px 12px rgba(201,160,68,.14);color:#11100c;display:grid;place-items:center}
+.seal svg{width:86%;height:86%;display:block}
+.brand h1{font-size:clamp(1.1875rem,1.1vw,1.375rem);font-weight:600;letter-spacing:.05em;line-height:1.25}
+.brand p{font-size:clamp(.6875rem,.55vw,.75rem);color:var(--dim);letter-spacing:.14em;margin-top:3px}
+.stats{display:flex;flex:1 1 auto;justify-content:flex-end;gap:clamp(8px,.75vw,11px);flex-wrap:wrap}
+.stat{flex:1 1 0;min-width:clamp(88px,6.6vw,112px);padding:clamp(9px,.78vw,12px) clamp(13px,1vw,18px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
+.stat b{display:block;font-size:clamp(1.25rem,1.2vw,1.5rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.stat span{font-size:clamp(.6875rem,.58vw,.75rem);color:var(--muted);letter-spacing:.08em}
+/* 警示统计：伤肺指数与肺龄增加，与正常的金色统计区分 */
+.stat.warn{border-color:rgba(201,96,79,.34);background:linear-gradient(160deg,rgba(201,96,79,.1),var(--panel))}
+.stat.warn b{color:#e28b7f}
+/* 主区 */
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(318px,.88fr);gap:clamp(12px,1vw,16px);margin:clamp(16px,1.4vw,22px) 0 0;align-items:stretch}
+.lung-card{display:flex;flex-direction:column;min-width:0;background:linear-gradient(165deg,#171310,#101013);border:1px solid var(--line);border-radius:clamp(14px,1vw,16px);padding:clamp(16px,1.4vw,22px) clamp(14px,1.3vw,22px) clamp(15px,1.3vw,20px)}
+.lung-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lung-head h2{font-size:clamp(.9375rem,.8vw,1.0625rem);font-weight:600;letter-spacing:.1em}
+.lung-head h2 span{margin-left:8px;font-size:clamp(.6875rem,.58vw,.75rem);font-weight:400;color:var(--dim);letter-spacing:.04em}
+.lung-state{flex:none;padding:5px 10px;border:1px solid var(--state,#7a6a5a);border-radius:20px;background:rgba(255,255,255,.04);color:var(--state,#c9b06a);font-size:clamp(.6875rem,.6vw,.75rem);letter-spacing:.05em;transition:border-color .4s,color .4s}
+/* 肺部剖面：整幅按同一坐标系画，气管、左右肺叶、支气管树共用一把尺子 */
+.lung-stage{position:relative;display:grid;place-items:center;margin-top:6px;padding:2px 0 0;border-radius:14px;overflow:hidden}
+.lung-glow{position:absolute;top:12%;right:16%;bottom:10%;left:16%;background:radial-gradient(closest-side,var(--glow,rgba(224,110,96,.18)),rgba(224,110,96,0) 72%);filter:blur(8px);pointer-events:none;transition:background .5s}
+#lungSvg{position:relative;display:block;width:min(100%,424px);height:auto;--lung-edge:#f2b6a6;--airway:#f6d3c8;--fissure:#b9605a;--cilia:#f7d9cf;--breath-max:1.014}
+#lungSvg stop{transition:stop-color .45s}
+/* 肺体、气管与支气管：描边略细，细节靠分层光影而不是粗线 */
+.lung-body{stroke:var(--lung-edge);stroke-width:1.2;stroke-linejoin:round;transition:stroke .45s,opacity .45s}
+.lung-vol{pointer-events:none}
+.trachea{stroke:var(--lung-edge);stroke-width:1.2;transition:stroke .45s}
+.trachea-ring{fill:none;stroke:rgba(0,0,0,.16);stroke-width:.8;stroke-linecap:round}
+.cilia{opacity:.82;transition:opacity .45s}
+.cilia path{fill:none;stroke:var(--cilia);stroke-width:1.1;stroke-linecap:round;transition:stroke .45s}
+.airway{filter:drop-shadow(0 0 1px rgba(26,14,10,.5))}
+.airway path{fill:none;stroke:var(--airway);stroke-linecap:round;stroke-linejoin:round;transition:stroke .45s,opacity .45s}
+.fissure{fill:none;stroke:var(--fissure);stroke-width:1;stroke-linecap:round;opacity:.35;transition:stroke .45s}
+.lung-sheen{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;opacity:.12;filter:url(#softBlur);transition:opacity .45s}
+.diaphragm{fill:none;stroke:#3a332d;stroke-width:1.1;stroke-linecap:round;stroke-dasharray:2.5 5;opacity:.55}
+.alveoli{transition:opacity .45s}
+.alveoli circle{fill:var(--sac,#ffe6dc)}
+.alveoli .halo{fill:url(#sacGrad);stroke:none}
+.alveoli .sac{fill:none;stroke:var(--sac,#ffe6dc);stroke-width:.45;stroke-linecap:round}
+.alveoli .sac.f{fill:var(--sac,#ffe6dc);stroke:none}
+/* 焦油覆膜：叠在肺体上的一层暗色，随伤肺指数加重，负责「越抽越黑」 */
+.tar-film{opacity:var(--tar-film,0);transition:opacity .5s}
+.tar-film path{fill:url(#tarFilm)}
+.tar-spot{fill:#150e0b;transition:opacity .5s}
+.tar-blob{fill:url(#tarBlob);filter:url(#tarBlur);transition:opacity .5s}
+.hilum{pointer-events:none}
+/* 呼吸：幅度随伤肺指数下降；prefers-reduced-motion 时整体停掉 */
+.lung-breathe{transform-box:view-box;transform-origin:180px 230px;animation:lung-breath 4.8s ease-in-out infinite}
+@keyframes lung-breath{0%,100%{transform:scale(1)}50%{transform:scale(var(--breath-max,1.014))}}
+/* 烟雾：从气管上方飘入，数量随每日支数变化 */
+.smoke{opacity:.7;transition:opacity .5s}
+.smoke path{fill:none;stroke:#d8cfc4;stroke-width:1.7;stroke-linecap:round;opacity:0;animation:smoke-in 6.2s linear infinite}
+@keyframes smoke-in{0%{opacity:0;transform:translateY(-14px)}22%{opacity:.26}58%{opacity:.16}100%{opacity:0;transform:translateY(20px)}}
+/* 时间轴：五个节点各带一枚小肺，颜色就是该节点的伤肺程度 */
+.timeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:clamp(8px,.8vw,12px)}
+.tl{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;background:#0e0e11;border:1px solid var(--line);border-radius:10px;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.tl:hover{border-color:var(--line2);background:var(--panel2)}
+.tl:active{transform:scale(.97)}
+.tl svg{width:clamp(28px,2.6vw,36px);height:clamp(28px,2.6vw,36px);display:block}
+.tl b{font-size:clamp(.71875rem,.62vw,.78125rem);font-weight:600;line-height:1.3;white-space:nowrap}
+.tl span{font-size:clamp(.625rem,.55vw,.6875rem);color:var(--dim);font-variant-numeric:tabular-nums;line-height:1.2}
+.tl.on{border-color:rgba(228,184,62,.62);background:rgba(228,184,62,.09)}
+.tl.on b{color:var(--gold)}
+.tl.on span{color:var(--gold)}
+.tl.mine::before{content:'';position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 7px var(--gold)}
+.mini-lung{fill:var(--mini,#c76b62);transition:fill .45s}
+.timeline-note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:clamp(.65625rem,.55vw,.71875rem);color:var(--dim);line-height:1.6}
+.timeline-note i{font-style:normal;color:var(--gold)}
+/* 伤肺指数条 */
+.damage{margin-top:clamp(10px,.9vw,14px);padding-top:clamp(10px,.9vw,14px);border-top:1px solid var(--line)}
+.damage-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--muted)}
+.damage-head b{font-size:clamp(1rem,.9vw,1.125rem);color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.damage-bar{position:relative;height:9px;margin:8px 0 7px;border-radius:6px;background:linear-gradient(90deg,#4f8a67 0%,#a9a152 30%,#c9903f 54%,#c96b4f 78%,#b23e35 100%)}
+.damage-mark{position:absolute;top:-4px;bottom:-4px;left:0;width:3px;border-radius:2px;background:#fff;box-shadow:0 0 9px rgba(255,255,255,.85);transform:translateX(-50%);transition:left .5s cubic-bezier(.2,.8,.2,1)}
+.damage-scale{display:flex;justify-content:space-between;gap:2px;font-size:clamp(.59375rem,.5vw,.65625rem);color:var(--dim);letter-spacing:.02em}
+.damage-scale span{flex:1;white-space:nowrap}
+.damage-scale span:nth-child(2),.damage-scale span:nth-child(3),.damage-scale span:nth-child(4){text-align:center}
+.damage-scale span:last-child{text-align:right}
+.lung-note{margin-top:clamp(9px,.8vw,12px);font-size:clamp(.75rem,.65vw,.8125rem);color:var(--muted);line-height:1.7}
+.lung-note b{color:var(--text);font-weight:600}
+/* 参数设置 */
+.settings{display:flex;flex-direction:column;gap:clamp(8px,.7vw,11px);min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:clamp(14px,1vw,16px);padding:clamp(16px,1.3vw,22px) clamp(16px,1.3vw,24px)}
+.settings h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:clamp(.9375rem,.8vw,1.0625rem);font-weight:600;letter-spacing:.1em}
+.settings h2 span{font-size:clamp(.6875rem,.58vw,.75rem);font-weight:400;color:var(--dim);letter-spacing:.04em}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:clamp(10px,.9vw,16px);padding:clamp(8px,.7vw,11px) 0;border-bottom:1px solid var(--line)}
+.set-label{min-width:0}
+.set-label b{display:block;font-size:clamp(.84375rem,.75vw,.9375rem);font-weight:600}
+.set-label i{display:block;font-style:normal;font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);margin-top:2px;line-height:1.5;min-height:1.5em}
+.stepper{flex:none;display:flex;align-items:center;gap:2px;background:#0e0e11;border:1px solid var(--line);border-radius:10px;padding:3px}
+.stepper button{width:30px;height:30px;display:grid;place-items:center;background:none;border:0;border-radius:7px;color:var(--muted);font-size:1.0625rem;font-weight:600;cursor:pointer;transition:.15s}
+.stepper button:hover{background:var(--panel2);color:var(--gold)}
+.stepper input{width:46px;height:30px;background:none;border:0;color:var(--text);font:inherit;font-size:.9375rem;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper em{font-style:normal;font-size:.71875rem;color:var(--dim);padding-right:8px;letter-spacing:.06em}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:-3px;padding-bottom:1px}
+.quick button{padding:5px 10px;background:#0e0e11;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:clamp(.71875rem,.62vw,.78125rem);cursor:pointer;transition:.15s}
+.quick button:hover{border-color:var(--gold);color:var(--gold)}
+.quick button.on{border-color:rgba(228,184,62,.6);background:rgba(228,184,62,.1);color:var(--gold)}
+.readout{margin-top:2px;padding:clamp(10px,.9vw,13px);background:#0e0e11;border:1px solid var(--line);border-radius:11px}
+.readout p{font-size:clamp(.75rem,.65vw,.8125rem);color:var(--muted);line-height:1.75}
+.readout p b{color:var(--text);font-weight:600}
+.readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.readout-grid b{display:block;font-size:clamp(1.0625rem,1vw,1.25rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.readout-grid span{display:block;font-size:clamp(.625rem,.55vw,.6875rem);color:var(--dim);line-height:1.5}
+.set-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.set-actions .foot-note{flex:1;min-width:100px}
+.foot-note{font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);line-height:1.75}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:clamp(9px,.8vw,12px) 14px;background:var(--panel2);border:1px solid var(--line2);border-radius:clamp(9px,.7vw,11px);color:var(--muted);font-size:clamp(.8125rem,.7vw,.875rem);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.btn.gold{color:var(--gold);border-color:rgba(228,184,62,.42);background:rgba(228,184,62,.08)}
+.btn.gold:hover:not(:disabled){border-color:var(--gold);color:var(--gold);background:rgba(228,184,62,.16)}
+@media (max-width:920px){
+  .hero{grid-template-columns:1fr}
+}
+@media (max-width:1120px){
+  .stats{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .brand p{display:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{min-width:0}
+  .lung-card{padding:14px 12px}
+  .btn{padding:12px 16px;min-height:44px}
+  .stepper input{font-size:16px}
+  .stepper button{width:38px;height:38px}
+  .stepper input{width:52px;height:38px}
+  .quick button{padding:9px 13px}
+  .timeline{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px;scroll-snap-type:x proximity}
+  .timeline::-webkit-scrollbar{display:none}
+  .tl{flex:0 0 86px;scroll-snap-align:start}
+}
+@media (max-width:420px){
+  .set-row{flex-wrap:wrap}
+  .stepper{margin-left:auto}
+  .damage-scale{font-size:.55rem}
+}
+/* 通用面板与下方科普区 */
+.panel{margin-top:clamp(12px,1vw,16px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(12px,.9vw,14px);padding:clamp(14px,1.15vw,20px) clamp(14px,1.2vw,22px);min-width:0}
+.panel h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:clamp(.9375rem,.8vw,1.0625rem);font-weight:600;letter-spacing:.1em;margin-bottom:clamp(9px,.8vw,12px)}
+.panel h2 span{font-size:clamp(.6875rem,.58vw,.75rem);font-weight:400;color:var(--dim);letter-spacing:.04em}
+/* 生理变化：左边按节点讲三条，右边把三个关键数字摊开 */
+.story-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:clamp(14px,1.5vw,24px)}
+.story-main h3{font-size:clamp(.9375rem,.82vw,1.0625rem);font-weight:600;letter-spacing:.02em;margin-bottom:9px}
+.story-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+.story-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;transition:border-color .3s}
+.story-list li:hover{border-color:var(--line2)}
+.story-list i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(228,184,62,.1);border:1px solid rgba(228,184,62,.32);color:var(--gold);font-size:.6875rem;font-weight:600;line-height:1}
+.story-list b{display:block;font-size:clamp(.84375rem,.75vw,.90625rem);font-weight:600;margin-bottom:2px}
+.story-list p{font-size:clamp(.75rem,.65vw,.8125rem);color:var(--muted);line-height:1.72}
+.story-side{display:flex;flex-direction:column;gap:7px}
+.side-card{padding:10px 12px;background:#0e0e11;border:1px solid var(--line);border-radius:10px}
+.side-card b{display:block;font-size:clamp(.6875rem,.6vw,.75rem);color:var(--dim);font-weight:400;letter-spacing:.06em}
+.side-card em{display:block;font-style:normal;font-size:clamp(1.0625rem,1vw,1.25rem);color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35;margin:1px 0 2px}
+.side-card p{font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);line-height:1.62}
+/* 如果现在停下 */
+.quit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:7px}
+.quit-item{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.quit-item b{display:block;font-size:clamp(.78125rem,.7vw,.84375rem);color:var(--green);font-weight:600;margin-bottom:2px}
+.quit-item p{font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--muted);line-height:1.65}
+.quit .foot-note{margin-top:10px}
+/* 模型说明 */
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,1.6vw,26px)}
+.model-grid h3{font-size:clamp(.84375rem,.75vw,.9375rem);font-weight:600;letter-spacing:.04em;margin-bottom:7px}
+.model-grid ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.model-grid li{position:relative;padding-left:12px;font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--muted);line-height:1.72}
+.model-grid li::before{content:'';position:absolute;left:0;top:.66em;width:4px;height:4px;border-radius:50%;background:var(--gold);opacity:.7}
+.model-grid b{color:var(--text);font-weight:600}
+.model-grid a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(228,184,62,.35)}
+.model-grid a:hover{border-bottom-color:var(--gold)}
+.model .foot-note{margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+/* 作者卡片：与仓库里另外两个页面保持一致 */
+.author{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(14px,1.8vw,28px);margin-top:clamp(12px,1vw,16px);padding:clamp(16px,1.3vw,22px) clamp(16px,1.3vw,24px);background:linear-gradient(150deg,rgba(228,184,62,.08),rgba(18,18,23,.55));border:1px solid rgba(228,184,62,.26);border-radius:clamp(12px,.9vw,14px)}
+.author-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.author-badge{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(150deg,#cfaa52,#94701f);color:#11100c;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.author-badge svg{width:18px;height:18px}
+.author h2{font-size:clamp(.9375rem,.8vw,1.0625rem);font-weight:600;letter-spacing:.08em}
+.author h2 span{display:block;margin-top:2px;font-size:clamp(.6875rem,.58vw,.75rem);font-weight:400;color:var(--dim);letter-spacing:.04em}
+.author p{font-size:clamp(.78125rem,.7vw,.84375rem);color:var(--muted);line-height:1.85}
+.author-acts{display:flex;gap:8px;flex-wrap:wrap}
+.author-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:1px solid rgba(228,184,62,.5);border-radius:10px;background:linear-gradient(135deg,#f4d980,#d9a92f 58%,#c9962c);color:#1b1608;font-size:clamp(.8125rem,.7vw,.875rem);font-weight:700;letter-spacing:.04em;cursor:pointer;transition:transform .12s,box-shadow .2s,border-color .15s,color .15s,background .15s}
+.author-btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(228,184,62,.26)}
+.author-btn:active{transform:scale(.97)}
+.author-btn.line{background:transparent;border-color:var(--line2);color:var(--muted);font-weight:600}
+.author-btn.line:hover{border-color:var(--green);color:var(--green);box-shadow:none;transform:none}
+/* 打赏与联系弹层 */
+.tipjar{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vw,36px);background:rgba(5,5,7,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+.tipjar.open{opacity:1;visibility:visible}
+body.tipjar-open{overflow:hidden}
+.tipjar-card{position:relative;width:min(400px,100%);max-height:92vh;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;background:linear-gradient(170deg,#1a1710,#101013);border:1px solid rgba(228,184,62,.42);border-radius:clamp(15px,1.4vw,18px);padding:clamp(20px,2.2vw,28px) clamp(18px,2vw,26px);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.72);transform:translateY(14px) scale(.98);transition:transform .32s cubic-bezier(.2,1.2,.3,1)}
+.tipjar.open .tipjar-card{transform:none}
+.tipjar-card::-webkit-scrollbar{width:0;height:0}
+.tipjar-close{position:absolute;top:10px;right:10px;width:32px;height:32px;display:grid;place-items:center;background:none;border:1px solid var(--line2);border-radius:50%;color:var(--dim);cursor:pointer;transition:border-color .15s,color .15s}
+.tipjar-close:hover{border-color:var(--gold);color:var(--gold)}
+.tipjar-close svg{width:13px;height:13px}
+.tipjar-eyebrow{font-size:clamp(.6875rem,.6vw,.75rem);color:var(--gold);letter-spacing:.34em;text-indent:.34em}
+.tipjar-card h2{font-size:clamp(1.1875rem,1.6vw,1.375rem);font-weight:600;letter-spacing:.16em;text-indent:.16em;margin:8px 0 clamp(10px,1vw,13px)}
+.tipjar-text{font-size:clamp(.8125rem,.72vw,.875rem);color:var(--muted);line-height:1.95;text-align:justify;text-align-last:center;margin-bottom:clamp(14px,1.4vw,18px)}
+.tipjar-qr{width:min(228px,62vw);margin:0 auto clamp(10px,.9vw,14px);padding:8px;background:#f4f1e8;border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.42)}
+.tipjar-qr img{display:block;width:100%;height:auto;border-radius:6px}
+.tipjar-qr.fail{display:grid;place-items:center;min-height:150px;background:var(--panel2);border:1px dashed var(--line2);box-shadow:none}
+.tipjar-qr.fail img{display:none}
+.tipjar-qr.fail::after{content:'二维码没能加载出来，检查网络后重新打开';font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);line-height:1.8;padding:0 12px}
+.tipjar-note{font-size:clamp(.6875rem,.6vw,.75rem);color:var(--dim);letter-spacing:.08em;line-height:1.8}
+.tipjar-card .btn{width:100%;margin-top:clamp(12px,1.2vw,15px)}
+/* 页脚 */
+.foot{margin-top:clamp(18px,1.5vw,24px);font-size:clamp(.6875rem,.6vw,.75rem);color:#5c5851;line-height:1.9;text-align:center;border-top:1px solid var(--line);padding-top:clamp(16px,1.4vw,22px)}
+.foot p + p{margin-top:2px}
+@media (max-width:900px){
+  .story-grid,.model-grid{grid-template-columns:1fr}
+}
+@media (max-width:820px){
+  .author{grid-template-columns:1fr;align-items:stretch}
+  .author-btn{flex:1;min-height:46px}
+  .story-list li{padding:10px}
+}
+/* iOS 输入框字号不小于 16px，避免聚焦时页面被缩放 */
+@supports (-webkit-touch-callout:none){ .stepper input{font-size:16px} }
+/* 系统开启「减少动态效果」时关掉过渡与循环动画，数值仍照常更新 */
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="brand">
+      <div class="seal" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <defs>
+            <mask id="sealLungCut" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+              <rect width="48" height="48" fill="#fff"/>
+              <rect x="21.9" y="6.6" width="4.2" height=".7" fill="#000"/>
+              <rect x="21.9" y="9" width="4.2" height=".7" fill="#000"/>
+            </mask>
+          </defs>
+          <!-- 左右肺叶：宽顶窄底的剪影，两叶几乎贴合并留一道细缝；气管压在两叶之间，mask 挖出软骨环 -->
+          <g fill="currentColor">
+            <path d="M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z"/>
+            <path d="M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z" transform="translate(48 .5) scale(-1 1)"/>
+            <rect x="21.9" y="4.6" width="4.2" height="8.2" rx="2.1" mask="url(#sealLungCut)"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h1>肺腑之言</h1>
+        <p>WHAT SMOKE LEAVES BEHIND</p>
+      </div>
+    </div>
+    <div class="stats" aria-label="当前观察节点的累计伤害">
+      <div class="stat warn"><b id="stIndex">0</b><span>伤肺指数</span></div>
+      <div class="stat"><b id="stTar">0 g</b><span>累计焦油</span></div>
+      <div class="stat"><b id="stFev">100%</b><span>FEV1 保留</span></div>
+      <div class="stat warn"><b id="stAge">+0 岁</b><span>肺龄增加</span></div>
+      <div class="stat"><b id="stSticks">0</b><span>累计吸烟</span></div>
+    </div>
+  </header>
+
+  <main>
+  <section class="hero">
+    <section class="lung-card" aria-label="肺部随时间变化的剖面示意">
+      <div class="lung-head">
+        <h2>肺部剖面 <span id="lungWhen">第 1 天</span></h2>
+        <span class="lung-state" id="lungState">未吸烟 · 健康对照</span>
+      </div>
+      <div class="lung-stage" id="lungStage">
+        <div class="lung-glow" aria-hidden="true"></div>
+        <svg id="lungSvg" viewBox="0 0 360 400" role="img" aria-labelledby="lungSvgTitle lungSvgDesc">
+          <title id="lungSvgTitle">吸烟对肺部影响的示意剖面</title>
+          <desc id="lungSvgDesc">左右肺叶随累计吸烟量增加逐渐变暗，焦油斑点增多，气道颜色加深，纤毛变得稀疏。</desc>
+          <defs>
+            <linearGradient id="lungGradL" x1=".1" y1="0" x2=".55" y2="1">
+              <stop id="stopL1" offset="0" stop-color="#e59a8b"/>
+              <stop id="stopL2" offset=".52" stop-color="#d07b70"/>
+              <stop id="stopL3" offset="1" stop-color="#b85c55"/>
+            </linearGradient>
+            <linearGradient id="lungGradR" x1=".9" y1="0" x2=".45" y2="1">
+              <stop id="stopR1" offset="0" stop-color="#e59a8b"/>
+              <stop id="stopR2" offset=".52" stop-color="#d07b70"/>
+              <stop id="stopR3" offset="1" stop-color="#b85c55"/>
+            </linearGradient>
+            <linearGradient id="tracheaGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop id="stopT1" offset="0" stop-color="#d98a7e"/>
+              <stop id="stopT2" offset=".46" stop-color="#efb2a5"/>
+              <stop id="stopT3" offset="1" stop-color="#c97468"/>
+            </linearGradient>
+            <radialGradient id="hilumGrad">
+              <stop offset="0" stop-color="#1d120e" stop-opacity=".58"/>
+              <stop offset=".55" stop-color="#1d120e" stop-opacity=".26"/>
+              <stop offset="1" stop-color="#1d120e" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="volL" cx=".34" cy=".28" r=".86">
+              <stop offset="0" stop-color="#fff" stop-opacity=".2"/>
+              <stop offset=".36" stop-color="#fff" stop-opacity=".05"/>
+              <stop offset=".7" stop-color="#000" stop-opacity=".03"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".26"/>
+            </radialGradient>
+            <radialGradient id="volR" cx=".66" cy=".28" r=".86">
+              <stop offset="0" stop-color="#fff" stop-opacity=".2"/>
+              <stop offset=".36" stop-color="#fff" stop-opacity=".05"/>
+              <stop offset=".7" stop-color="#000" stop-opacity=".03"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".26"/>
+            </radialGradient>
+            <radialGradient id="sacGrad">
+              <stop offset="0" stop-color="#ffd9cc" stop-opacity=".14"/>
+              <stop offset=".6" stop-color="#ffd9cc" stop-opacity=".055"/>
+              <stop offset="1" stop-color="#ffd9cc" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="tarBlob">
+              <stop offset="0" stop-color="#120c09" stop-opacity=".92"/>
+              <stop offset=".5" stop-color="#1b120d" stop-opacity=".58"/>
+              <stop offset="1" stop-color="#2a1c14" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="tarBlur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.05"/></filter>
+            <linearGradient id="tarFilm" x1=".15" y1="0" x2=".55" y2="1">
+              <stop offset="0" stop-color="#0a0807" stop-opacity=".34"/>
+              <stop offset=".45" stop-color="#080706" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#030303" stop-opacity=".94"/>
+            </linearGradient>
+            <filter id="softBlur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"/></filter>
+            <clipPath id="lungClip">
+              <path d="M156 118C151 105 141 97 129 92C113 86 95 90 82 102C65 118 55 145 53 174C51 204 56 237 67 267C77 295 93 317 111 331C123 341 137 341 144 332C151 323 153 310 153 296C153 278 151 259 151 241C151 216 153 189 156 164C158 145 159 130 156 118Z"/>
+              <path d="M204 118C209 105 219 97 231 92C247 86 265 90 278 102C295 118 305 145 307 174C309 204 304 237 293 267C283 295 267 317 249 331C237 341 223 341 216 332C210 324 208 312 209 300C211 290 218 282 220 272C222 260 219 246 214 234C209 220 205 204 204 188C203 168 202 140 204 118Z"/>
+            </clipPath>
+          </defs>
+          <g class="smoke" id="smoke" aria-hidden="true">
+            <path d="M177 -2C166 12 187 22 174 38C164 52 184 62 175 74"/>
+            <path d="M183 -4C174 12 195 24 182 40C172 54 192 66 183 78" style="animation-delay:-2.1s"/>
+            <path d="M180 -6C169 10 190 18 178 36C167 50 188 60 179 72" style="animation-delay:-4.2s"/>
+          </g>
+          <ellipse cx="180" cy="346" rx="116" ry="10" fill="#000" opacity=".2" filter="url(#softBlur)"/>
+          <g class="lung-breathe" id="lungBreathe">
+            <path class="diaphragm" d="M46 342Q180 372 314 342"/>
+            <path class="lung-body" fill="url(#lungGradL)" d="M156 118C151 105 141 97 129 92C113 86 95 90 82 102C65 118 55 145 53 174C51 204 56 237 67 267C77 295 93 317 111 331C123 341 137 341 144 332C151 323 153 310 153 296C153 278 151 259 151 241C151 216 153 189 156 164C158 145 159 130 156 118Z"/>
+            <path class="lung-body" fill="url(#lungGradR)" d="M204 118C209 105 219 97 231 92C247 86 265 90 278 102C295 118 305 145 307 174C309 204 304 237 293 267C283 295 267 317 249 331C237 341 223 341 216 332C210 324 208 312 209 300C211 290 218 282 220 272C222 260 219 246 214 234C209 220 205 204 204 188C203 168 202 140 204 118Z"/>
+            <g clip-path="url(#lungClip)">
+              <g class="tar-film" aria-hidden="true">
+                <path d="M156 118C151 105 141 97 129 92C113 86 95 90 82 102C65 118 55 145 53 174C51 204 56 237 67 267C77 295 93 317 111 331C123 341 137 341 144 332C151 323 153 310 153 296C153 278 151 259 151 241C151 216 153 189 156 164C158 145 159 130 156 118Z"/>
+                <path d="M204 118C209 105 219 97 231 92C247 86 265 90 278 102C295 118 305 145 307 174C309 204 304 237 293 267C283 295 267 317 249 331C237 341 223 341 216 332C210 324 208 312 209 300C211 290 218 282 220 272C222 260 219 246 214 234C209 220 205 204 204 188C203 168 202 140 204 118Z"/>
+              </g>
+              <g class="alveoli" id="alveoli"></g>
+              <g id="tarSpots"></g>
+            </g>
+            <path class="lung-vol" fill="url(#volL)" d="M156 118C151 105 141 97 129 92C113 86 95 90 82 102C65 118 55 145 53 174C51 204 56 237 67 267C77 295 93 317 111 331C123 341 137 341 144 332C151 323 153 310 153 296C153 278 151 259 151 241C151 216 153 189 156 164C158 145 159 130 156 118Z"/>
+            <path class="lung-vol" fill="url(#volR)" d="M204 118C209 105 219 97 231 92C247 86 265 90 278 102C295 118 305 145 307 174C309 204 304 237 293 267C283 295 267 317 249 331C237 341 223 341 216 332C210 324 208 312 209 300C211 290 218 282 220 272C222 260 219 246 214 234C209 220 205 204 204 188C203 168 202 140 204 118Z"/>
+            <ellipse class="hilum" cx="150" cy="190" rx="25" ry="44" fill="url(#hilumGrad)"/>
+            <ellipse class="hilum" cx="210" cy="190" rx="25" ry="44" fill="url(#hilumGrad)"/>
+            <path class="lung-sheen" d="M82 150C68 182 68 224 80 262"/>
+            <path class="lung-sheen" d="M278 150C292 182 292 224 280 262"/>
+            <g class="fissure">
+              <path d="M70 198C88 224 107 256 122 292"/>
+              <path d="M90 216C108 209 126 207 146 212"/>
+              <path d="M290 198C272 224 253 256 238 292"/>
+            </g>
+            <path class="trachea" fill="url(#tracheaGrad)" d="M171 48C171 43 189 42 189 47L187 110C186.6 117 173.4 117 173 110Z"/>
+            <g class="trachea-ring">
+              <path d="M172.2 56C175.6 57.4 184.4 57.4 187.8 56"/>
+              <path d="M172.4 65C175.7 66.4 184.3 66.4 187.6 65"/>
+              <path d="M172.6 74C175.8 75.4 184.2 75.4 187.4 74"/>
+              <path d="M172.8 83C175.9 84.4 184.1 84.4 187.2 83"/>
+              <path d="M173 92C176 93.4 184 93.4 187 92"/>
+              <path d="M173.2 101C176.1 102.4 183.9 102.4 186.8 101"/>
+            </g>
+            <g class="cilia" id="cilia">
+              <path d="M172.4 54L169.2 50.4"/><path d="M172.5 62L169.3 58.4"/><path d="M172.6 70L169.4 66.4"/><path d="M172.8 78L169.6 74.4"/><path d="M172.9 86L169.7 82.4"/><path d="M173.1 94L169.9 90.4"/><path d="M173.3 102L170.1 98.4"/>
+              <path d="M187.6 54L190.8 50.4"/><path d="M187.5 62L190.7 58.4"/><path d="M187.4 70L190.6 66.4"/><path d="M187.2 78L190.4 74.4"/><path d="M187.1 86L190.3 82.4"/><path d="M186.9 94L190.1 90.4"/><path d="M186.7 102L189.9 98.4"/>
+            </g>
+            <!-- 主支气管跨过纵隔，不参与肺叶裁剪，保证气管与肺门连得上 -->
+            <g class="airway">
+              <path d="M180 112C172 122 160 138 148 154" stroke-width="6.8"/>
+              <path d="M180 112C188 122 200 138 212 154" stroke-width="6.8"/>
+            </g>
+            <!-- 支气管树：主支气管逐段变细，肺叶支再分 2–4 级，末端用极细支收尾；统一切在肺叶内 -->
+            <g class="airway" id="airwayTree" clip-path="url(#lungClip)">
+              <path d="M156 141C151 158 149 176 148 194" stroke-width="6"/>
+              <path d="M148 194C145 214 141 232 136 248" stroke-width="4.6"/>
+              <path d="M136 248C132 264 127 279 121 292" stroke-width="3.4"/>
+              <path d="M121 292C118 302 115 311 112 320" stroke-width="2.2"/>
+              <path d="M121 292C113 300 105 307 99 313" stroke-width="2"/>
+              <path d="M136 248C127 259 118 268 108 276" stroke-width="2.6"/>
+              <path d="M108 276C100 285 93 294 89 303" stroke-width="1.6"/>
+              <path d="M108 276C112 287 114 298 115 309" stroke-width="1.4"/>
+              <path d="M148 194C139 207 130 218 122 228" stroke-width="3"/>
+              <path d="M122 228C113 236 105 244 99 252" stroke-width="1.9"/>
+              <path d="M122 228C120 240 118 250 116 260" stroke-width="1.5"/>
+              <path d="M156 141C145 134 134 128 122 122" stroke-width="4.2"/>
+              <path d="M122 122C114 117 105 114 96 112" stroke-width="2.5"/>
+              <path d="M96 112C91 107 87 102 84 97" stroke-width="1.4"/>
+              <path d="M122 122C115 129 108 135 101 141" stroke-width="2.1"/>
+              <path d="M101 141C95 147 91 153 88 159" stroke-width="1.3"/>
+              <path d="M122 122C122 113 121 106 119 99" stroke-width="1.5"/>
+              <path d="M119 99C118 94 116 90 114 87" stroke-width=".9"/>
+              <path d="M153 162C146 171 137 180 126 189" stroke-width="2.9"/>
+              <path d="M126 189C117 197 109 205 102 213" stroke-width="1.9"/>
+              <path d="M102 213C97 218 93 223 90 228" stroke-width="1.1"/>
+              <path d="M126 189C124 200 122 210 120 220" stroke-width="1.4"/>
+              <path d="M84 97C82 93 81 90 80 87" stroke-width=".8"/>
+              <path d="M88 159C85 164 82 169 80 174" stroke-width=".8"/>
+              <path d="M99 313C95 317 92 321 90 325" stroke-width=".9"/>
+              <path d="M112 320C112 325 111 329 109 333" stroke-width=".8"/>
+              <path d="M99 252C94 257 90 262 87 267" stroke-width=".8"/>
+              <path d="M116 260C112 266 108 271 105 277" stroke-width=".9"/>
+              <path d="M115 309C119 316 121 322 122 328" stroke-width=".8"/>
+              <path d="M89 303C84 307 80 311 77 315" stroke-width=".8"/>
+              <path d="M204 141C209 158 211 176 212 194" stroke-width="6"/>
+              <path d="M212 194C215 214 219 232 224 248" stroke-width="4.6"/>
+              <path d="M224 248C228 264 233 279 239 292" stroke-width="3.4"/>
+              <path d="M239 292C242 302 245 311 248 320" stroke-width="2.2"/>
+              <path d="M239 292C247 300 255 307 261 313" stroke-width="2"/>
+              <path d="M224 248C233 259 242 268 252 276" stroke-width="2.6"/>
+              <path d="M252 276C260 285 267 294 271 303" stroke-width="1.6"/>
+              <path d="M252 276C248 287 246 298 245 309" stroke-width="1.4"/>
+              <path d="M212 194C221 207 230 218 238 228" stroke-width="3"/>
+              <path d="M238 228C247 236 255 244 261 252" stroke-width="1.9"/>
+              <path d="M238 228C240 240 242 250 244 260" stroke-width="1.5"/>
+              <path d="M204 141C215 134 226 128 238 122" stroke-width="4.2"/>
+              <path d="M238 122C246 117 255 114 264 112" stroke-width="2.5"/>
+              <path d="M264 112C269 107 273 102 276 97" stroke-width="1.4"/>
+              <path d="M238 122C245 129 252 135 259 141" stroke-width="2.1"/>
+              <path d="M259 141C265 147 269 153 272 159" stroke-width="1.3"/>
+              <path d="M238 122C238 113 239 106 241 99" stroke-width="1.5"/>
+              <path d="M241 99C242 94 244 90 246 87" stroke-width=".9"/>
+              <path d="M207 162C214 171 223 180 234 189" stroke-width="2.9"/>
+              <path d="M234 189C243 197 251 205 258 213" stroke-width="1.9"/>
+              <path d="M258 213C263 218 267 223 270 228" stroke-width="1.1"/>
+              <path d="M234 189C236 200 238 210 240 220" stroke-width="1.4"/>
+              <path d="M276 97C278 93 279 90 280 87" stroke-width=".8"/>
+              <path d="M272 159C275 164 278 169 280 174" stroke-width=".8"/>
+              <path d="M261 313C265 317 268 321 270 325" stroke-width=".9"/>
+              <path d="M248 320C248 325 249 329 251 333" stroke-width=".8"/>
+              <path d="M261 252C266 257 270 262 273 267" stroke-width=".8"/>
+              <path d="M244 260C248 266 252 271 255 277" stroke-width=".9"/>
+              <path d="M245 309C241 316 239 322 238 328" stroke-width=".8"/>
+              <path d="M271 303C276 307 280 311 283 315" stroke-width=".8"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="timeline" id="timeline" role="group" aria-label="选择观察时间节点"></div>
+      <div class="timeline-note"><span>金点表示你填写的烟龄落在哪个节点附近</span><span>点选节点，查看那一天的肺</span></div>
+      <div class="damage">
+        <div class="damage-head"><span>伤肺指数</span><b id="damageVal">0 / 100</b></div>
+        <div class="damage-bar" role="img" aria-label="伤肺指数刻度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="damageBar">
+          <span class="damage-mark" id="damageMark"></span>
+        </div>
+        <div class="damage-scale"><span>可逆刺激</span><span>早期沉积</span><span>结构损伤</span><span>功能下降</span><span>高风险</span></div>
+      </div>
+      <p class="lung-note" id="lungNote">每天 0 支：这是一只不吸烟的对照肺。</p>
+    </section>
+
+    <aside class="settings" aria-label="吸烟参数设置">
+      <h2>你的吸烟参数 <span>修改后立即重算</span></h2>
+      <div class="set-row">
+        <div class="set-label"><b>每天抽几支</b><i>默认 0 支，可以看一只不吸烟的肺作对照</i></div>
+        <div class="stepper">
+          <button type="button" data-step="perDay:-1" aria-label="减少每天支数">−</button>
+          <input id="perDay" type="number" min="0" max="60" step="1" value="0" inputmode="numeric" aria-label="每天吸烟支数">
+          <button type="button" data-step="perDay:1" aria-label="增加每天支数">+</button>
+          <em>支</em>
+        </div>
+      </div>
+      <div class="quick" data-quick="perDay" role="group" aria-label="常用每日支数">
+        <button type="button" data-val="0">0</button>
+        <button type="button" data-val="5">5</button>
+        <button type="button" data-val="10">10</button>
+        <button type="button" data-val="20">20</button>
+        <button type="button" data-val="30">30</button>
+        <button type="button" data-val="40">40</button>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>每支焦油量</b><i>看烟盒侧面的「焦油量」，16 元档常见 11 mg</i></div>
+        <div class="stepper">
+          <button type="button" data-step="tar:-1" aria-label="减少焦油量">−</button>
+          <input id="tar" type="number" min="1" max="15" step="1" value="11" inputmode="numeric" aria-label="每支香烟焦油量毫克">
+          <button type="button" data-step="tar:1" aria-label="增加焦油量">+</button>
+          <em>mg</em>
+        </div>
+      </div>
+      <div class="quick" data-quick="tar" role="group" aria-label="常用焦油量">
+        <button type="button" data-val="3">3</button>
+        <button type="button" data-val="6">6</button>
+        <button type="button" data-val="8">8</button>
+        <button type="button" data-val="10">10</button>
+        <button type="button" data-val="11">11</button>
+        <button type="button" data-val="12">12</button>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>每支尼古丁</b><i>烟盒上的「烟碱量」，16 元档常见 1.0 mg</i></div>
+        <div class="stepper">
+          <button type="button" data-step="nic:-0.1" aria-label="减少尼古丁量">−</button>
+          <input id="nic" type="number" min="0.1" max="2" step="0.1" value="1.0" inputmode="decimal" aria-label="每支香烟尼古丁毫克">
+          <button type="button" data-step="nic:0.1" aria-label="增加尼古丁量">+</button>
+          <em>mg</em>
+        </div>
+      </div>
+      <div class="quick" data-quick="nic" role="group" aria-label="常用尼古丁量">
+        <button type="button" data-val="0.4">0.4</button>
+        <button type="button" data-val="0.6">0.6</button>
+        <button type="button" data-val="0.8">0.8</button>
+        <button type="button" data-val="1">1.0</button>
+        <button type="button" data-val="1.2">1.2</button>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>已经抽了多久</b><i>按整年估算，填 0 表示刚开始，会停在第一天</i></div>
+        <div class="stepper">
+          <button type="button" data-step="years:-1" aria-label="减少吸烟年数">−</button>
+          <input id="years" type="number" min="0" max="50" step="1" value="0" inputmode="numeric" aria-label="已经吸烟年数">
+          <button type="button" data-step="years:1" aria-label="增加吸烟年数">+</button>
+          <em>年</em>
+        </div>
+      </div>
+      <div class="quick" data-quick="years" role="group" aria-label="常用吸烟年数">
+        <button type="button" data-val="0">0</button>
+        <button type="button" data-val="1">1</button>
+        <button type="button" data-val="5">5</button>
+        <button type="button" data-val="10">10</button>
+        <button type="button" data-val="20">20</button>
+        <button type="button" data-val="30">30</button>
+      </div>
+      <div class="readout">
+        <p id="calcLine">按当前参数计算中。</p>
+        <div class="readout-grid">
+          <div><b id="roPack">0.0</b><span>包年（20 支/天 × 1 年）</span></div>
+          <div><b id="roRisk">1.0×</b><span>肺癌相对风险 · 示意</span></div>
+        </div>
+      </div>
+      <div class="set-actions">
+        <button type="button" class="btn" id="resetAll">恢复默认参数</button>
+        <span class="foot-note">参数只存在本机，不上传</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="panel story" aria-label="身体里发生了什么">
+    <h2>身体里发生了什么 <span id="storyWhen">未吸烟</span></h2>
+    <div class="story-grid">
+      <div class="story-main">
+        <h3 id="storyTitle">健康对照：没有烟草暴露的肺</h3>
+        <ol class="story-list" id="storyList"></ol>
+      </div>
+      <div class="story-side">
+        <div class="side-card">
+          <b>累计焦油暴露</b>
+          <em id="sideTar">0 g</em>
+          <p id="sideTarNote">按每支 11 mg 计算。这是吸入量，一部分会随呼气排出或被纤毛清除，不等于全部永久沉积。</p>
+        </div>
+        <div class="side-card">
+          <b>FEV1 额外损失</b>
+          <em id="sideFev">0 ml</em>
+          <p id="sideFevNote">比同龄不吸烟者的平均下降多损失的部分。肺功能有代偿，早期数字变化不一定能被感觉到。</p>
+        </div>
+        <div class="side-card">
+          <b>尼古丁暴露</b>
+          <em id="sideNic">0.00 g</em>
+          <p id="sideNicNote">主要对应依赖与心血管刺激，不进入肺损伤公式；它不等于无害，也不是焦油伤害的替代指标。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel quit" aria-label="如果现在停下">
+    <h2>如果现在停下 <span>身体从第一天就开始修复</span></h2>
+    <div class="quit-grid">
+      <div class="quit-item"><b>20 分钟</b><p>心率和血压开始下降，手脚末梢循环改善。</p></div>
+      <div class="quit-item"><b>12 小时</b><p>血中一氧化碳降到接近正常，血红蛋白重新带上氧气。</p></div>
+      <div class="quit-item"><b>2 周 – 3 个月</b><p>肺功能与循环改善，走路、爬楼时的气短减少。</p></div>
+      <div class="quit-item"><b>1 – 9 个月</b><p>气道纤毛重新长出并恢复摆动，咳嗽、痰和呼吸道感染减少。</p></div>
+      <div class="quit-item"><b>1 年</b><p>冠心病风险降到继续吸烟者的一半左右。</p></div>
+      <div class="quit-item"><b>5 – 10 年</b><p>卒中风险下降；肺癌死亡风险约为继续吸烟者的一半。</p></div>
+      <div class="quit-item"><b>10 – 15 年</b><p>冠心病风险接近从不吸烟者。</p></div>
+    </div>
+    <p class="foot-note">已形成的肺气肿与纤维化不会完全逆转，但停止暴露能阻止它继续恶化；任何年龄停下都有收益。以上为人群层面的恢复时间线，个体速度不同。</p>
+  </section>
+
+  <section class="panel model" aria-label="计算模型与依据">
+    <h2>怎么算出来的 <span>模型透明，才好判断它说的是不是真的</span></h2>
+    <div class="model-grid">
+      <div>
+        <h3>换算规则</h3>
+        <ul>
+          <li><b>累计支数</b>：每天支数 × 天数；一个月按 30 天、一年按 365 天。</li>
+          <li><b>焦油暴露</b>：累计支数 × 每支焦油量，换算成克。这是吸入量，不是全部沉积量。</li>
+          <li><b>包年</b>：每天支数 ÷ 20 × 年数，把不同习惯拉到同一把尺子上。</li>
+          <li><b>FEV1 额外损失</b>：约 15 ml/包年 × 焦油修正；焦油修正以 10 mg 为 1.0，按 0.6 + 0.04 × 焦油量缩放。</li>
+          <li><b>伤肺指数</b>：100 × (1 − e<sup>−0.075 × 包年 × 焦油修正</sup>)，只是 0–100 的可视化刻度，不是临床指标。</li>
+          <li><b>肺龄增加</b>：FEV1 损失 ÷ 25 ml/年；25 ml 是成年后肺功能自然下降的近似斜率。</li>
+          <li><b>肺癌相对风险</b>：1 + 0.6 × 包年，封顶 30 倍，只表示剂量-反应的方向。</li>
+          <li><b>尼古丁</b>：不进入肺损伤公式，单独展示；它主要对应依赖与心血管刺激。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>依据与边界</h3>
+        <ul>
+          <li>Fletcher C, Peto R. <i>The natural history of chronic airflow obstruction</i>. BMJ, 1977;1(6077):1645–1648：吸烟量与 FEV1 下降的人群曲线。</li>
+          <li><a href="https://www.cdc.gov/tobacco/" target="_blank" rel="noopener">美国 CDC 烟草资料</a> 与美国卫生总监报告：吸烟与肺癌、慢阻肺、心血管病的因果关系，以及戒烟后的获益时间线。</li>
+          <li><a href="https://www.who.int/news-room/fact-sheets/detail/tobacco" target="_blank" rel="noopener">WHO 烟草实况报道</a>：全球每年约 800 万人死于烟草相关疾病，其中约 130 万是二手烟暴露者。</li>
+          <li>《中国吸烟危害健康报告 2020》：我国吸烟人数超过 3 亿，每年因烟草失去生命的人数超过 100 万。</li>
+          <li>模型不区分性别、身高、年龄、既往肺病与吸入深度；低焦油香烟不等于低风险，过滤嘴也不改变主要危害。FEV1 基线按成年男性约 3200 ml 估算，真实肺功能需要肺量计测量。</li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot-note">这是科普可视化，不是医学诊断，也不能预测某个人的结局。数字用来呈现方向与量级，真实风险永远落在人群分布的某处。持续咳嗽、气短、咯血或胸痛，请及时就医。</p>
+  </section>
+
+  <section class="author" aria-label="关于作者">
+    <div class="author-main">
+      <div class="author-head">
+        <span class="author-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 9h2.2a2.3 2.3 0 0 1 0 4.6H17"/><path d="M6 4.5c.6 .8 .6 1.7 0 2.5M10 4.5c.6 .8 .6 1.7 0 2.5"/></svg>
+        </span>
+        <h2>关于作者<span>页面说明与联系方式</span></h2>
+      </div>
+      <p>本页为个人开发的科普可视化页面，不收费、无广告，参数仅保存在本机浏览器。使用中遇到问题，或有想补充的研究与改进建议，可通过微信联系。</p>
+    </div>
+    <div class="author-acts">
+      <button type="button" class="author-btn" data-jar="tipJar">打赏作者</button>
+      <button type="button" class="author-btn line" data-jar="wechatJar">联系作者</button>
+    </div>
+  </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>本页只做科普可视化，不提供诊断或治疗建议；参数、时间节点与图片缓存仅保存在本机浏览器，不上传任何服务器。</p>
+    <p>模型是群体平均的近似换算，个体差异可能很大。吸烟没有安全的量，低焦油香烟也不等于低风险；尼古丁具有成瘾性。</p>
+    <p>肺不会说话，但数字会。</p>
+  </footer>
+</div>
+
+<div class="tipjar" id="tipJar" role="dialog" aria-modal="true" aria-labelledby="tipJarTitle" aria-hidden="true">
+  <div class="tipjar-card">
+    <button type="button" class="tipjar-close" aria-label="关闭打赏窗口">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.6 5.6l8.8 8.8M14.4 5.6l-8.8 8.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <p class="tipjar-eyebrow">微信收款码</p>
+    <h2 id="tipJarTitle">请我喝杯奶茶</h2>
+    <p class="tipjar-text">扫码可向作者转账，金额随意。打赏不影响任何功能的使用。</p>
+    <div class="tipjar-qr" id="tipJarQr"><img src="https://testbucket5037.oss-cn-beijing.aliyuncs.com/img/IMG_0836.JPG" alt="微信收款二维码" decoding="async" referrerpolicy="no-referrer"></div>
+    <p class="tipjar-note">微信扫一扫 · 金额随意</p>
+    <button type="button" class="btn tipjar-done">关闭</button>
+  </div>
+</div>
+<div class="tipjar" id="wechatJar" role="dialog" aria-modal="true" aria-labelledby="wechatJarTitle" aria-hidden="true">
+  <div class="tipjar-card">
+    <button type="button" class="tipjar-close" aria-label="关闭加好友窗口">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.6 5.6l8.8 8.8M14.4 5.6l-8.8 8.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <p class="tipjar-eyebrow">作者微信</p>
+    <h2 id="wechatJarTitle">加个微信</h2>
+    <p class="tipjar-text">有问题或改进建议可通过微信联系，备注「肺腑之言」便于识别。</p>
+    <div class="tipjar-qr" id="wechatJarQr"><img src="https://testbucket5037.oss-cn-beijing.aliyuncs.com/img/IMG_0839.JPG" alt="作者微信二维码" decoding="async" referrerpolicy="no-referrer"></div>
+    <p class="tipjar-note">微信扫一扫 · 备注「肺腑之言」</p>
+    <button type="button" class="btn tipjar-done">关闭</button>
+  </div>
+</div>
+<script>
+/* ---------------- 常量与参数 ---------------- */
+const SKEY='lungcalc_params_v1';
+const NS='http://www.w3.org/2000/svg';
+const DEFAULTS={perDay:0,tar:11,nic:1,years:0,period:'day'};
+const PARAMS={
+  perDay:{min:0,max:60,step:1,dec:0},
+  tar:{min:1,max:15,step:1,dec:0},
+  nic:{min:0.1,max:2,step:0.1,dec:1},
+  years:{min:0,max:50,step:1,dec:0}
+};
+/* 观察节点：一天 / 一月 / 一年 / 5 年 / 10 年 / 20 年。
+   一个月按 30 天、一年按 365 天，和页面里所有换算保持一致 */
+const PERIODS=[
+  {key:'day',label:'一天',days:1,when:'第 1 天'},
+  {key:'month',label:'一个月',days:30,when:'第 1 个月'},
+  {key:'year',label:'一年',days:365,when:'第 1 年'},
+  {key:'y5',label:'5 年',days:365*5,when:'第 5 年'},
+  {key:'y10',label:'10 年',days:365*10,when:'第 10 年'},
+  {key:'y20',label:'20 年',days:365*20,when:'第 20 年'}
+];
+const HEALTH_POINTS=[
+  ['纤毛正常摆动','气道纤毛持续把灰尘和细菌向上清扫，黏液—纤毛梯正常运转。'],
+  ['肺泡结构完整','肺泡壁的弹性纤维没有被烟草氧化剂破坏，气体交换面积充足。'],
+  ['没有焦油暴露','没有烟草燃烧产生的焦油与一氧化碳进入气道，伤肺指数为 0。']
+];
+/* 每个节点只讲定性变化，具体数字全部由当前参数实时计算，避免写死的例子和用户输入打架 */
+const STAGES={
+  day:{
+    title:'急性刺激：烟雾刚进来的时候',
+    short:'单日变化肉眼几乎看不见，纤毛却已经被按下暂停。',
+    points:[
+      ['纤毛被按下暂停','烟雾中的颗粒物与氧化性气体在数分钟内抑制气道纤毛摆动，清除灰尘和细菌的能力下降，吸烟者更容易发生呼吸道感染。'],
+      ['一氧化碳抢占血红蛋白','一氧化碳与血红蛋白的结合力远高于氧气，血液携氧能力短时下降，心脏需要更用力地泵血。'],
+      ['黏膜受到直接刺激','焦油和刺激性气体接触气道黏膜，可能出现咽干、咳嗽、痰多；停止吸烟后，这类急性反应通常会逐渐缓解。']
+    ]
+  },
+  month:{
+    title:'反复刺激：炎症开始变成常态',
+    short:'颜色变化很轻，晨咳和痰多可能先出现。',
+    points:[
+      ['气道炎症反复出现','烟雾刺激让气道黏膜反复发炎、黏液分泌增多，晨起咳嗽和咳痰开始变成习惯。'],
+      ['纤毛长期低效','反复暴露让纤毛来不及完全恢复，清除功能持续打折，灰尘、细菌和焦油更容易停留在气道里。'],
+      ['焦油留下薄层','焦油和碳颗粒附着在气道表面；此时肺的颜色变化仍很轻，但暴露已经在累积。']
+    ]
+  },
+  year:{
+    title:'结构损伤：肺泡壁开始失去弹性',
+    short:'肺开始发灰，结构损伤早于症状。',
+    points:[
+      ['纤毛结构受损','长期暴露可让纤毛变短、排列紊乱，部分区域出现鳞状化生，清除能力进一步下降。'],
+      ['肺泡壁开始受累','烟雾中的氧化剂与炎症细胞释放的酶会破坏肺泡壁的弹性纤维，肺气肿的病理起点往往早于症状。'],
+      ['耐力与免疫被拖累','气道阻力增加、携氧能力下降，运动时更容易气短；呼吸道感染的次数和恢复时间也可能增加。']
+    ]
+  },
+  y5:{
+    title:'慢性炎症：肺功能进入加速下降段',
+    short:'焦油沉积明显，肺功能进入加速下降段。',
+    points:[
+      ['慢性支气管炎风险升高','长期咳嗽、咳痰每年超过 3 个月、连续 2 年，符合慢性支气管炎的临床定义。'],
+      ['FEV1 加速下降','按模型，FEV1 的额外损失随包年线性累加；易感者的下降速度可达人群平均值的数倍。'],
+      ['血管也在受损','烟草烟雾损伤血管内皮、促进血栓形成，冠心病与卒中风险随吸烟年限上升，这不只是肺的问题。']
+    ]
+  },
+  y10:{
+    title:'功能下降：代偿开始兜不住了',
+    short:'颜色与斑块都在提醒：累积暴露已经到了另一个量级。',
+    points:[
+      ['慢阻肺风险显著升高','持续气流受限、肺泡弹性下降，爬楼或快走时的气短不再只是「体力差」。'],
+      ['肺癌风险拉开差距','按粗略模型，参数区会给出一个相对倍数；真实风险还受遗传、职业暴露和二手烟影响。'],
+      ['肺泡储备继续减少','肺功能代偿会让静息时的血氧看起来正常，但一旦感染或剧烈活动，储备不足就会暴露出来。']
+    ]
+  },
+  y20:{
+    title:'高风险区：可逆的部分越来越少',
+    short:'重度沉积，肺泡储备与弹性都明显下降。',
+    points:[
+      ['重度慢阻肺与呼吸衰竭风险','肺泡结构被大面积破坏后，气体交换面积下降，日常活动也可能需要吸氧。'],
+      ['肺癌高风险区间','长期重度吸烟者的肺癌相对风险可达不吸烟者的数十倍，吸烟量与年限共同决定风险。'],
+      ['全身血管与多个器官受累','主动脉、脑血管、外周血管、膀胱、胰腺等都与烟草暴露相关，伤害不局限在肺。']
+    ]
+  }
+};
+/* 颜色只在「健康粉」和「重度灰黑」之间插值，避免出现医学上不存在的奇怪色相 */
+const C_HEALTHY={top:[229,154,139],mid:[208,123,112],bottom:[184,92,85],edge:[242,182,166],airway:[240,199,187],fissure:[185,96,90],glow:[224,110,96]};
+const C_DAMAGED={top:[32,29,27],mid:[15,13,12],bottom:[5,5,5],edge:[84,66,54],airway:[52,41,34],fissure:[26,21,18],glow:[160,60,40]};
+const NF0=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:0});
+const $=id=>document.getElementById(id);
+const svg=$('lungSvg'), stage=$('lungStage'), cilia=$('cilia'), alveoli=$('alveoli'), tarSpots=$('tarSpots'), smoke=$('smoke');
+let state={...DEFAULTS};
+
+/* ---------------- 小工具 ---------------- */
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+/* 视觉刻度比伤肺指数更陡：中重度阶段提前变黑，让「看起来的伤害」跟上累积暴露 */
+function visualT(index){return clamp(Math.pow(clamp(index/100,0,1),.62),0,1);}
+function mix(a,b,t){
+  const k=clamp(t,0,1);
+  return [Math.round(a[0]+(b[0]-a[0])*k),Math.round(a[1]+(b[1]-a[1])*k),Math.round(a[2]+(b[2]-a[2])*k)];
+}
+/* 去饱和：伤害越重越接近炭黑，避免停在「红棕」而不是「黑肺」 */
+function desat(c,k){
+  if(!k) return c;
+  const y=Math.round(c[0]*.3+c[1]*.59+c[2]*.11);
+  return mix(c,[y,y,y],clamp(k,0,1));
+}
+function rgb(c){return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
+function rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+clamp(a,0,1).toFixed(2)+')';}
+function setStop(id,a,b,t,des){
+  const el=document.getElementById(id);
+  if(el) el.setAttribute('stop-color',rgb(desat(mix(a,b,t),des)));
+}
+function fmtInt(n){return NF0.format(Math.round(n));}
+function fmtGram(g){
+  if(g<=0) return '0';
+  if(g>=10) return NF0.format(Math.round(g));
+  return g.toFixed(2);
+}
+function fmtNic(g){
+  if(g<=0) return '0.00';
+  if(g>=1) return g.toFixed(1);
+  return g.toFixed(2);
+}
+function fmtAge(a){
+  if(a<0.05) return '+0';
+  if(a<10) return '+'+a.toFixed(1);
+  return '+'+Math.round(a);
+}
+function fmtFev(v){
+  if(v<=0) return '0 ml';
+  if(v<1) return '< 1 ml';
+  return '-'+NF0.format(Math.round(v))+' ml';
+}
+function fmtPack(p){return p>=1?p.toFixed(1):p.toFixed(2);}
+
+/* ---------------- 伤害模型 ----------------
+   包年 = 每天支数 / 20 × 年数。FEV1 额外损失取 15 ml/包年（Fletcher–Peto 人群曲线
+   的近似斜率），焦油以 10 mg/支为 1.0 做 0.6–1.2 的缩放。伤肺指数只是把累积暴露
+   压到 0–100 的可视化刻度，不是临床指标；肺癌相对风险只表示剂量-反应方向。 */
+function calcData(days){
+  const perDay=state.perDay, tar=state.tar;
+  const sticks=perDay*days;
+  const tarG=sticks*tar/1000;
+  const nicG=sticks*state.nic/1000;
+  const packYears=perDay/20*(days/365);
+  const tarFactor=0.6+0.04*tar;
+  const fevLoss=15*packYears*tarFactor;
+  const fevBase=3200;
+  const fevKeep=clamp((fevBase-fevLoss)/fevBase*100,35,100);
+  const lungAge=fevLoss/25;
+  const risk=Math.min(30,1+0.6*packYears);
+  const index=100*(1-Math.exp(-0.075*packYears*tarFactor));
+  return {sticks:sticks,tarG:tarG,nicG:nicG,packYears:packYears,tarFactor:tarFactor,fevLoss:fevLoss,fevKeep:fevKeep,lungAge:lungAge,risk:risk,index:index};
+}
+function stateOf(index,daily){
+  if(daily===0) return {label:'未吸烟 · 健康对照',color:'#55b07c'};
+  if(index<3) return {label:'急性刺激 · 纤毛受损',color:'#c9b06a'};
+  if(index<15) return {label:'持续刺激 · 纤毛低效',color:'#c9b06a'};
+  if(index<30) return {label:'早期焦油沉积',color:'#d59a52'};
+  if(index<48) return {label:'中度焦油沉积',color:'#d5814f'};
+  if(index<75) return {label:'重度沉积 · 功能下降',color:'#cf6a55'};
+  return {label:'极重度 · 高风险',color:'#c9604f'};
+}
+/* 烟龄落在哪个节点附近：只做提示，不改变用户手动点选的时间轴 */
+function nearestPeriod(years){
+  if(years<=0) return 'day';
+  if(years<=3) return 'year';
+  if(years<=7) return 'y5';
+  if(years<=15) return 'y10';
+  return 'y20';
+}
+/* ---------------- 时间轴与肺部斑点 ---------------- */
+const MINI_LUNG=key=>`<svg viewBox='5 2.4 38 38' aria-hidden='true'><defs><mask id='ml-${key}' maskUnits='userSpaceOnUse' x='0' y='0' width='48' height='48'><rect width='48' height='48' fill='#fff'/><rect x='21.9' y='6.6' width='4.2' height='.7' fill='#000'/><rect x='21.9' y='9' width='4.2' height='.7' fill='#000'/></mask></defs><g class='mini-lung' mask='url(#ml-${key})'><path d='M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z'/><path d='M16.4 8.6C13.6 9 10.8 10.2 9.2 12.2C8 13.8 7.4 15.6 7.4 17.8C7.4 21.4 8.2 25 9.4 28.4C10.2 30.8 11 33 11.8 34.8C12.4 36.2 12.9 37.4 13.7 37.4L19.6 37.4C20.4 37.4 20.9 36.2 21.3 34.8C21.6 33.4 21.9 31.6 22.1 29.8C22.4 26.4 22.6 22.8 22.6 19.6C22.6 16.4 22.6 13.4 22.4 11.6C22.1 9.6 18.6 8.8 16.4 8.6Z' transform='translate(48 .5) scale(-1 1)'/><rect x='21.9' y='4.6' width='4.2' height='8.2' rx='2.1'/></g></svg>`;
+function buildTimeline(){
+  const el=$('timeline');
+  el.innerHTML=PERIODS.map(p=>`<button type='button' class='tl' data-period='${p.key}' aria-pressed='false' aria-label='${p.label}'>${MINI_LUNG(p.key)}<b>${p.label}</b><span class='tl-idx'>0</span></button>`).join('');
+  el.addEventListener('click',e=>{
+    const btn=e.target.closest('.tl');
+    if(!btn) return;
+    state.period=btn.dataset.period;
+    save();
+    render();
+  });
+}
+/* 固定种子的伪随机：肺泡点与焦油斑每次刷新位置一致，换参数时只变深浅，不跳动 */
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+/* 采样点是否落在肺叶内：老浏览器不支持 isPointInFill 时交给 clipPath 兜底 */
+const LUNG_PATHS=Array.from(svg.querySelectorAll('.lung-body'));
+const LUNG_PT=svg.createSVGPoint?svg.createSVGPoint():null;
+function inLung(x,y,pad){
+  if(!LUNG_PT||!LUNG_PATHS.length||typeof LUNG_PATHS[0].isPointInFill!=='function') return true;
+  pad=pad||0;
+  for(const p of LUNG_PATHS){
+    let ok=true;
+    for(const [dx,dy] of pad?[[0,0],[pad,0],[-pad,0],[0,pad],[0,-pad]]:[[0,0]]){
+      LUNG_PT.x=x+dx; LUNG_PT.y=y+dy;
+      if(!p.isPointInFill(LUNG_PT)){ok=false;break;}
+    }
+    if(ok) return true;
+  }
+  return false;
+}
+/* 支气管树：肺门分出上、中（左肺为舌叶）、下三支，再逐级二分变细；
+   固定种子，每次打开都是同一棵树，参数变化时只换颜色 */
+function buildAirway(){
+  const tree=$('airwayTree');
+  if(!tree) return;
+  const rand=mulberry32(20261203);
+  tree.replaceChildren();
+  function branch(x,y,angle,len,w,depth){
+    if(depth>5||w<.5) return;
+    const a=angle+(rand()-.5)*.14;
+    const ex=x+Math.cos(a)*len, ey=y+Math.sin(a)*len;
+    if(!inLung(ex,ey,1.8)) return;
+    const bow=(rand()-.5)*.34;
+    const cx=(x+ex)/2-Math.sin(a)*len*bow;
+    const cy=(y+ey)/2+Math.cos(a)*len*bow;
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d',`M${x.toFixed(1)} ${y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`);
+    p.setAttribute('stroke-width',w.toFixed(2));
+    /* 末梢略减淡，从肺门向外逐级消散，不把整片肺画成叶脉 */
+    if(w<1.25) p.setAttribute('opacity',(.62+Math.max(0,w-.6)*.3).toFixed(2));
+    tree.appendChild(p);
+    const spread=.38+(rand()-.5)*.16;
+    branch(ex,ey,a-spread,len*(.8+rand()*.1),w*(.68+rand()*.07),depth+1);
+    branch(ex,ey,a+spread,len*(.76+rand()*.1),w*(.65+rand()*.07),depth+1);
+  }
+  const D=Math.PI/180;
+  for(const [deg,len,w] of [[214,28,3.6],[164,26,3],[124,38,4.4]]) branch(148,154,deg*D,len,w,0);
+  for(const [deg,len,w] of [[326,28,3.6],[16,26,3],[56,38,4.4]]) branch(212,154,deg*D,len,w,0);
+}
+function buildDots(){
+  const rand=mulberry32(20261202);
+
+  /* 肺泡：以簇生长，簇心之间保持间距；每簇是淡光晕加一圈囊泡，避免均匀散点的机械感 */
+  const centers=[];
+  for(let i=0;i<900&&centers.length<38;i++){
+    const x=56+rand()*246, y=112+rand()*214;
+    if(!inLung(x,y)) continue;
+    let crowded=false;
+    for(const c of centers){
+      const dx=c.x-x, dy=(c.y-y)*.75;
+      if(dx*dx+dy*dy<150){crowded=true;break;}
+    }
+    if(crowded) continue;
+    centers.push({x:x,y:y,r:7.5+rand()*4.2});
+  }
+  for(const c of centers){
+    const g=document.createElementNS(NS,'g');
+    const halo=document.createElementNS(NS,'circle');
+    halo.setAttribute('class','halo');
+    halo.setAttribute('cx',c.x.toFixed(1));
+    halo.setAttribute('cy',c.y.toFixed(1));
+    halo.setAttribute('r',c.r.toFixed(1));
+    g.appendChild(halo);
+    const n=7+Math.floor(rand()*5);
+    const spin=rand()*Math.PI*2;
+    for(let i=0;i<n;i++){
+      const a=spin+i/n*Math.PI*2+(rand()-.5)*.9;
+      const d=c.r*(.18+rand()*.68);
+      const filled=rand()<.3;
+      const s=document.createElementNS(NS,'circle');
+      s.setAttribute('class',filled?'sac f':'sac');
+      s.setAttribute('cx',(c.x+Math.cos(a)*d).toFixed(1));
+      s.setAttribute('cy',(c.y+Math.sin(a)*d*.9).toFixed(1));
+      s.setAttribute('r',(.9+rand()*1.5).toFixed(1));
+      s.setAttribute('stroke-opacity',(.16+rand()*.2).toFixed(2));
+      s.setAttribute('fill-opacity',(.06+rand()*.1).toFixed(2));
+      g.appendChild(s);
+    }
+    alveoli.appendChild(g);
+  }
+
+  /* 焦油：细颗粒负责「脏」，融合斑负责「沉积成片」，大块浸润斑只在重度阶段浮现 */
+  for(let i=0;i<440;i++){
+    const x=56+rand()*246, y=112+Math.pow(rand(),.8)*214;
+    if(!inLung(x,y)) continue;
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',x.toFixed(1));
+    c.setAttribute('cy',y.toFixed(1));
+    c.setAttribute('r',(.4+rand()*1.7).toFixed(2));
+    c.setAttribute('fill-opacity',(.6+rand()*.4).toFixed(2));
+    c.dataset.th=(Math.pow(rand(),1.45)*40).toFixed(1);
+    c.dataset.max=(.45+rand()*.45).toFixed(2);
+    c.setAttribute('class','tar-spot');
+    tarSpots.appendChild(c);
+  }
+  for(let i=0;i<46;i++){
+    const x=56+rand()*246, y=112+Math.pow(rand(),.78)*212;
+    if(!inLung(x,y)) continue;
+    const e=document.createElementNS(NS,'ellipse');
+    const cx=x.toFixed(1), cy=y.toFixed(1);
+    e.setAttribute('cx',cx);
+    e.setAttribute('cy',cy);
+    e.setAttribute('rx',(2.6+rand()*4.4).toFixed(1));
+    e.setAttribute('ry',(1.8+rand()*3.2).toFixed(1));
+    e.setAttribute('transform',`rotate(${Math.round(rand()*180)} ${cx} ${cy})`);
+    e.dataset.th=(Math.pow(rand(),1.3)*38).toFixed(1);
+    e.dataset.max=(.4+rand()*.4).toFixed(2);
+    e.setAttribute('class','tar-blob');
+    tarSpots.appendChild(e);
+  }
+  for(let i=0;i<10;i++){
+    const x=56+rand()*246, y=112+Math.pow(rand(),.9)*206;
+    if(!inLung(x,y)) continue;
+    const e=document.createElementNS(NS,'ellipse');
+    const cx=x.toFixed(1), cy=y.toFixed(1);
+    e.setAttribute('cx',cx);
+    e.setAttribute('cy',cy);
+    e.setAttribute('rx',(8+rand()*7).toFixed(1));
+    e.setAttribute('ry',(5+rand()*5).toFixed(1));
+    e.setAttribute('transform',`rotate(${Math.round(rand()*180)} ${cx} ${cy})`);
+    e.dataset.th=(30+rand()*24).toFixed(1);
+    e.dataset.max=(.3+rand()*.3).toFixed(2);
+    e.setAttribute('class','tar-blob');
+    tarSpots.appendChild(e);
+  }
+}
+/* 颜色、纤毛、光晕、呼吸幅度都只改 CSS 变量和 opacity，不重建 SVG */
+function setLungColors(t,daily){
+  const airwayT=Math.min(1,t*1.15+(daily>0?0.05:0));
+  const tracheaT=Math.min(1,t+0.12);
+  const edgeT=Math.min(1,t*1.1);
+  const dk=.55*t;
+  setStop('stopL1',C_HEALTHY.top,C_DAMAGED.top,t,dk);
+  setStop('stopL2',C_HEALTHY.mid,C_DAMAGED.mid,t,dk);
+  setStop('stopL3',C_HEALTHY.bottom,C_DAMAGED.bottom,t,dk);
+  setStop('stopR1',C_HEALTHY.top,C_DAMAGED.top,t,dk);
+  setStop('stopR2',C_HEALTHY.mid,C_DAMAGED.mid,t,dk);
+  setStop('stopR3',C_HEALTHY.bottom,C_DAMAGED.bottom,t,dk);
+  setStop('stopT1',C_HEALTHY.top,C_DAMAGED.top,tracheaT,dk);
+  setStop('stopT2',C_HEALTHY.edge,C_DAMAGED.edge,tracheaT,dk);
+  setStop('stopT3',C_HEALTHY.mid,C_DAMAGED.mid,tracheaT,dk);
+  svg.style.setProperty('--lung-edge',rgb(desat(mix(C_HEALTHY.edge,C_DAMAGED.edge,edgeT),dk*.5)));
+  svg.style.setProperty('--airway',rgb(desat(mix(C_HEALTHY.airway,C_DAMAGED.airway,airwayT),dk)));
+  svg.style.setProperty('--fissure',rgb(desat(mix(C_HEALTHY.fissure,C_DAMAGED.fissure,t),dk)));
+  svg.style.setProperty('--cilia',rgb(mix([247,217,207],[110,98,88],t)));
+  svg.style.setProperty('--sac',rgb(mix([255,230,220],[130,114,102],t)));
+  svg.style.setProperty('--tar-film',(Math.pow(t,.75)*.9).toFixed(3));
+  svg.style.setProperty('--breath-max',(1.016-0.009*t).toFixed(3));
+  stage.style.setProperty('--glow',rgba(mix(C_HEALTHY.glow,C_DAMAGED.glow,t),0.18+0.06*t));
+  document.querySelectorAll('.lung-sheen').forEach(el=>{el.style.opacity=(0.13*(1-t*0.9)).toFixed(3);});
+  document.querySelectorAll('.lung-vol').forEach(el=>{el.style.opacity=(1-.5*t).toFixed(2);});
+  document.querySelectorAll('.hilum').forEach(el=>{el.style.opacity=(0.75+0.35*t).toFixed(2);});
+  /* 只要在吸烟，纤毛就先受损；0 支时才回到健康状态。这也是「一天」节点最明显的变化 */
+  cilia.style.opacity=daily>0?String(Math.max(0.06,0.24*(1-t*0.8))):'0.85';
+  alveoli.style.opacity=String(Math.max(0.04,1-t*1.08));
+  smoke.style.opacity=daily===0?'0':String(Math.min(1,0.25+daily/30));
+  for(const s of tarSpots.children){
+    const th=Number(s.dataset.th)||0;
+    const max=Number(s.dataset.max)||0.5;
+    const o=Math.max(0,Math.min(1,(t*100-th)/35))*max;
+    s.style.opacity=o.toFixed(3);
+  }
+}
+
+/* ---------------- 渲染 ---------------- */
+function render(){
+  const p=PERIODS.find(x=>x.key===state.period)||PERIODS[4];
+  const noSmoke=state.perDay===0;
+  const d=calcData(p.days);
+  const t=visualT(d.index);
+  const st=stateOf(d.index,state.perDay);
+  const stageData=STAGES[p.key];
+
+  $('stIndex').textContent=String(Math.round(d.index));
+  $('stTar').textContent=fmtGram(d.tarG)+' g';
+  $('stFev').textContent=(d.fevKeep>=99.95?'100':d.fevKeep.toFixed(1))+'%';
+  $('stAge').textContent=fmtAge(d.lungAge)+' 岁';
+  $('stSticks').textContent=fmtInt(d.sticks);
+
+  $('lungWhen').textContent=noSmoke?'未吸烟':p.when;
+  const stateEl=$('lungState');
+  stateEl.textContent=st.label;
+  stateEl.style.setProperty('--state',st.color);
+  $('damageVal').textContent=Math.round(d.index)+' / 100';
+  $('damageMark').style.left=clamp(d.index,0.8,99.2)+'%';
+  $('damageBar').setAttribute('aria-valuenow',String(Math.round(d.index)));
+
+  setLungColors(t,state.perDay);
+
+  document.querySelectorAll('.tl').forEach(btn=>{
+    const pp=PERIODS.find(x=>x.key===btn.dataset.period);
+    if(!pp) return;
+    const dd=calcData(pp.days);
+    const tt=visualT(dd.index);
+    btn.style.setProperty('--mini',rgb(desat(mix(C_HEALTHY.mid,C_DAMAGED.mid,tt*.82),.5*tt)));
+    const idxEl=btn.querySelector('.tl-idx');
+    if(idxEl) idxEl.textContent=String(Math.round(dd.index));
+    const on=btn.dataset.period===state.period;
+    btn.classList.toggle('on',on);
+    btn.setAttribute('aria-pressed',on?'true':'false');
+    btn.classList.toggle('mine',btn.dataset.period===nearestPeriod(state.years));
+    btn.setAttribute('aria-label',pp.label+'，伤肺指数 '+Math.round(dd.index)+' / 100');
+  });
+
+  if(noSmoke){
+    $('storyWhen').textContent='未吸烟';
+    $('storyTitle').textContent='健康对照：没有烟草暴露的肺';
+    $('storyList').innerHTML=HEALTH_POINTS.map((x,i)=>`<li><i>${i+1}</i><div><b>${x[0]}</b><p>${x[1]}</p></div></li>`).join('');
+    $('lungNote').innerHTML='<b>未吸烟</b>：这是一只健康对照肺。把「每天抽几支」调上去，再看同一套数字怎么变。';
+    $('calcLine').innerHTML='每天 <b>0</b> 支：这是一只不吸烟的对照肺。把支数调上去，再看同一套数字怎么变。';
+  }else{
+    $('storyWhen').textContent=p.when;
+    $('storyTitle').textContent=stageData.title;
+    $('storyList').innerHTML=stageData.points.map((x,i)=>`<li><i>${i+1}</i><div><b>${x[0]}</b><p>${x[1]}</p></div></li>`).join('');
+    $('lungNote').innerHTML=`<b>${p.when}</b>：累计约 ${fmtInt(d.sticks)} 支、${fmtGram(d.tarG)} g 焦油。${stageData.short}`;
+    $('calcLine').innerHTML=`每天 <b>${state.perDay}</b> 支、每支 <b>${state.tar}</b> mg 焦油，走到${p.when}：累计约 <b>${fmtInt(d.sticks)}</b> 支，吸入焦油约 <b>${fmtGram(d.tarG)}</b> g，FEV1 比不吸烟者多损失约 <b>${d.fevLoss<1?'不到 1':fmtInt(d.fevLoss)}</b> ml。`;
+  }
+
+  $('sideTar').textContent=fmtGram(d.tarG)+' g';
+  $('sideTarNote').textContent=`按每支 ${state.tar} mg 计算。这是吸入量，一部分会随呼气排出或被纤毛清除，不等于全部永久沉积。`;
+  $('sideFev').textContent=fmtFev(d.fevLoss);
+  $('sideNic').textContent=fmtNic(d.nicG)+' g';
+  $('roPack').textContent=fmtPack(d.packYears);
+  $('roRisk').textContent=d.risk.toFixed(1)+'×';
+
+  syncInputs();
+}
+/* ---------------- 参数读写与事件 ---------------- */
+function setParam(key,raw){
+  const p=PARAMS[key];
+  if(!p) return;
+  if(raw===''||raw===null||raw===undefined){syncInputs();return;}
+  let v=Number(raw);
+  if(!Number.isFinite(v)){syncInputs();return;}
+  v=clamp(v,p.min,p.max);
+  v=Math.round(v/p.step)*p.step;
+  v=Number(v.toFixed(p.dec));
+  if(state[key]===v){syncInputs();return;}
+  state[key]=v;
+  if(key==='years') state.period=nearestPeriod(v);
+  save();
+  render();
+}
+function syncInputs(){
+  for(const key of Object.keys(PARAMS)){
+    const inp=document.getElementById(key);
+    if(!inp) continue;
+    if(document.activeElement===inp) continue;
+    inp.value=key==='nic'?Number(state[key]).toFixed(1):String(Math.round(state[key]));
+  }
+  document.querySelectorAll('[data-quick]').forEach(group=>{
+    const key=group.dataset.quick;
+    group.querySelectorAll('button').forEach(btn=>{
+      btn.classList.toggle('on',Number(btn.dataset.val)===Number(state[key]));
+    });
+  });
+}
+function load(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(SKEY)||'null');
+    if(!raw||typeof raw!=='object') return {...DEFAULTS};
+    const s={...DEFAULTS};
+    for(const key of Object.keys(PARAMS)){
+      const v=Number(raw[key]);
+      if(Number.isFinite(v)) s[key]=clamp(v,PARAMS[key].min,PARAMS[key].max);
+    }
+    s.perDay=Math.round(s.perDay);
+    s.tar=Math.round(s.tar);
+    s.nic=Number(s.nic.toFixed(1));
+    s.years=Math.round(s.years);
+    s.period=PERIODS.some(p=>p.key===raw.period)?raw.period:nearestPeriod(s.years);
+    return s;
+  }catch(e){ return {...DEFAULTS}; }
+}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(state));}catch(e){}}
+function bindInputs(){
+  document.querySelectorAll('[data-step]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const parts=btn.dataset.step.split(':');
+      const key=parts[0];
+      const delta=Number(parts[1]);
+      setParam(key,state[key]+delta);
+    });
+  });
+  document.querySelectorAll('[data-quick]').forEach(group=>{
+    const key=group.dataset.quick;
+    group.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>setParam(key,btn.dataset.val));
+    });
+  });
+  document.querySelectorAll('.stepper input').forEach(inp=>{
+    const key=inp.id;
+    const commit=()=>setParam(key,inp.value);
+    inp.addEventListener('change',commit);
+    inp.addEventListener('blur',commit);
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){e.preventDefault();inp.blur();}
+    });
+  });
+  $('resetAll').addEventListener('click',()=>{
+    state={...DEFAULTS};
+    save();
+    render();
+  });
+}
+
+/* ---------------- 打赏与联系弹层 ---------------- */
+function initJars(){
+  const jars=[...document.querySelectorAll('.tipjar')];
+  let lastFocus=null;
+  const close=()=>{
+    jars.forEach(j=>{j.classList.remove('open');j.setAttribute('aria-hidden','true');});
+    document.body.classList.remove('tipjar-open');
+    if(lastFocus&&typeof lastFocus.focus==='function') lastFocus.focus();
+    lastFocus=null;
+  };
+  document.querySelectorAll('[data-jar]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const jar=document.getElementById(btn.dataset.jar);
+      if(!jar) return;
+      lastFocus=document.activeElement;
+      jars.forEach(j=>{j.classList.remove('open');j.setAttribute('aria-hidden','true');});
+      jar.classList.add('open');
+      jar.setAttribute('aria-hidden','false');
+      document.body.classList.add('tipjar-open');
+      const f=jar.querySelector('.tipjar-close');
+      if(f) f.focus();
+    });
+  });
+  jars.forEach(jar=>{
+    jar.addEventListener('click',e=>{
+      if(e.target===jar||e.target.closest('.tipjar-close')||e.target.closest('.tipjar-done')) close();
+    });
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') close();});
+  document.querySelectorAll('.tipjar-qr img').forEach(img=>{
+    const fail=()=>{const qr=img.parentElement;if(qr) qr.classList.add('fail');};
+    img.addEventListener('error',fail);
+    if(img.complete&&img.naturalWidth===0) fail();
+  });
+}
+
+/* ---------------- 启动 ---------------- */
+function init(){
+  state=load();
+  buildTimeline();
+  buildAirway();
+  buildDots();
+  bindInputs();
+  initJars();
+  render();
+}
+init();
+
+/* 二维码缓存：只有 https 下才注册，本地 file:// 打开时图片照常加载，功能不受影响 */
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  const register=()=>setTimeout(()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});},1500);
+  if(document.readyState==='complete') register();
+  else window.addEventListener('load',register);
+}
+</script>
+</body>
+</html>
