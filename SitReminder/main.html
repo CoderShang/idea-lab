@@ -4259,13 +4259,15 @@ function gkPlace(i, fromNet){
   gomoku.moves++;
   gomoku.last=i;
   gkPaint(i);
+  /* 这一手先发出去：如果它正好连成五子或下满棋盘，下面会直接 return，
+     放在胜负判定后面发就会漏掉终局那一子，对面既看不到「你输了」，也等不到这局结束 */
+  if(!fromNet && gomoku.mode==='net' && gomoku.link) gomoku.link.send({t:'mv', i:i});
   const line=gkWinLine(gomoku.board, i, color);
   if(line){ gkEnd(color, line); return; }
   if(gomoku.moves>=GK_TOTAL){ gkEnd(0); return; }
   gomoku.turn=3-color;
   gkHud();
   if(gomoku.mode==='net'){
-    if(!fromNet && gomoku.link) gomoku.link.send({t:'mv', i:i});
     gkSay(gomoku.turn===gomoku.myColor?'轮到你落子':'等对手落子…');
     return;
   }
