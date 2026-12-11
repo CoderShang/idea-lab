@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="面向坐班族的工位健康伴侣：按间隔提醒起身活动与小口补水，带活动倒计时、饮水记录、随机拉伸建议、扫雷与数独小游戏、五子棋与象棋（单机或局域网对战）、今日统计，并按久坐与活动时长折算预期寿命损耗，纯静态、零依赖、数据仅保存在本机。">
+<meta name="description" content="面向坐班族的工位健康伴侣：按间隔提醒起身活动与小口补水，带活动倒计时、饮水记录、随机拉伸建议、按天填报的工时与月度负荷核算（100%–200%）、扫雷与数独小游戏、五子棋与象棋（单机或局域网对战）、今日统计，并按久坐与活动时长折算预期寿命损耗，纯静态、零依赖、数据仅保存在本机。">
 <meta name="theme-color" content="#0b0b0d">
 <!-- 图标内联为 data URI，避免浏览器额外请求 /favicon.ico。图标里那句 sr2 只是版本标记：
      换掉它能逼浏览器把这份图标当成一条新记录重新入库，外观完全不变，用于刷新 Windows 通知头部的站点图标 -->
@@ -27,12 +27,12 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .brand h1{font-size:clamp(1.1875rem,1.1vw,1.375rem);font-weight:600;letter-spacing:.05em;line-height:1.25}
 .brand p{font-size:clamp(.6875rem,.55vw,.75rem);color:var(--dim);letter-spacing:.14em;margin-top:3px}
 .stats{display:flex;flex:1 1 auto;justify-content:flex-end;gap:clamp(8px,.75vw,11px);flex-wrap:wrap}
-.stat{flex:1 1 0;min-width:clamp(88px,6.6vw,112px);padding:clamp(9px,.78vw,12px) clamp(13px,1vw,18px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
-.stat b{display:block;font-size:clamp(1.25rem,1.2vw,1.5rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
-.stat span{font-size:clamp(.6875rem,.58vw,.75rem);color:var(--muted);letter-spacing:.08em}
+.stat{flex:1 1 0;min-width:clamp(78px,5.9vw,100px);padding:clamp(8px,.7vw,11px) clamp(11px,.85vw,15px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
+.stat b{display:block;font-size:clamp(1.1875rem,1.1vw,1.375rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.stat span{font-size:clamp(.6563rem,.56vw,.71875rem);color:var(--muted);letter-spacing:.08em;white-space:nowrap}
 /* 寿命折损：用警示色，与正常的金色统计区分；
    标签里的「约等于」用文字而不是 ≈ 符号，小字号下符号容易看不清、被误读 */
-.stat.warn{border-color:rgba(201,96,79,.34);background:linear-gradient(160deg,rgba(201,96,79,.1),var(--panel))}
+.stat.warn{border-color:rgba(201,96,79,.34);background:linear-gradient(160deg,rgba(201,96,79,.1),var(--panel));min-width:clamp(100px,7.9vw,118px)}
 .stat.warn b{color:#e28b7f}
 .stat.warn span{letter-spacing:.04em}
 /* 作者：页脚上方一张卡片，打赏与加好友都收在这里，不去挤页头 */
@@ -608,6 +608,61 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .water-row b{font-size:clamp(.8125rem,.72vw,.875rem);font-weight:600}
 .water-row .quick{margin:0;padding:0}
 .water-src{font-size:clamp(.6875rem,.6vw,.75rem);color:var(--dim);line-height:1.7;margin-top:auto}
+/* 工时与负荷：早 9:00–晚 18:00 按 8 小时折算一天，只有加班或请假的日子才需要单独改 */
+.work{margin-top:clamp(12px,1vw,16px)}
+.work-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(14px,1.6vw,26px);margin-top:clamp(10px,.9vw,14px)}
+.work-main{display:flex;flex-direction:column;gap:9px;min-width:0}
+.work-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.work-value{display:flex;align-items:baseline;gap:4px}
+.work-value b{font-size:clamp(2rem,2.8vw,2.5rem);font-weight:600;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+.work-value i{font-style:normal;font-size:clamp(1rem,.9vw,1.125rem);color:var(--muted)}
+.work-value span{font-size:clamp(.8125rem,.7vw,.875rem);color:var(--muted);margin-left:5px}
+.work-diff{font-size:clamp(.75rem,.65vw,.8125rem);color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.work.ok .work-value b{color:#8fdcaf}
+.work-bar{position:relative;height:10px;background:#0e0e11;border:1px solid var(--line);border-radius:7px}
+.work-bar i{position:absolute;top:1px;bottom:1px;left:1px;width:0;border-radius:6px;background:linear-gradient(90deg,#a37c1d,#e4b83e);transition:width .5s ease,background .3s}
+.work.ok .work-bar i{background:linear-gradient(90deg,#3f8f63,#8fdcaf)}
+/* 目标刻度：一根细线标出目标负荷在 0–200% 轴上的位置 */
+.work-bar u{position:absolute;top:-4px;bottom:-4px;left:60%;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);opacity:.62}
+.work-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);font-variant-numeric:tabular-nums}
+.work-advice{font-size:clamp(.78125rem,.7vw,.84375rem);color:var(--muted);line-height:1.8}
+.work-advice b{color:var(--text);font-weight:600}
+.work-conf{display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--line);padding-left:clamp(14px,1.4vw,22px);min-width:0}
+.work-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.work-row b{font-size:clamp(.8125rem,.72vw,.875rem);font-weight:600}
+.work-conf .quick{margin:0;padding:0}
+.work-conf .stepper input{width:54px}
+.work-src{font-size:clamp(.6875rem,.6vw,.75rem);color:var(--dim);line-height:1.75;margin-top:auto}
+/* 填报行：默认跟着今天走，点月历里任意一天就切到那天 */
+.work-entry{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-top:clamp(12px,1.1vw,16px);padding:clamp(10px,.9vw,14px) clamp(12px,1vw,16px);background:var(--panel2);border:1px solid var(--line);border-radius:11px}
+.we-label{min-width:0}
+.we-label b{display:block;font-size:clamp(.84375rem,.75vw,.9375rem);font-weight:600}
+.we-label i{display:block;font-style:normal;font-size:clamp(.71875rem,.62vw,.78125rem);color:var(--dim);margin-top:2px}
+.we-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.we-ctrl .quick{margin:0;padding:0}
+.work-entry .stepper input{width:58px}
+/* 月历：周一在前，格子上半是日期、下半是当天工时 */
+.work-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:clamp(10px,.9vw,14px)}
+.wc-h{padding-bottom:3px;text-align:center;font-size:clamp(.6875rem,.6vw,.75rem);color:var(--dim);letter-spacing:.06em}
+.wc-h.we{color:#56534c}
+.wc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px;padding:5px 2px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.wc b{font-size:clamp(.78125rem,.7vw,.84375rem);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.wc span{font-size:clamp(.625rem,.55vw,.6875rem);color:var(--dim);font-variant-numeric:tabular-nums}
+.wc.we{background:#0e0e11;color:var(--dim)}
+.wc.ot{border-color:rgba(228,184,62,.5);background:rgba(228,184,62,.1)}
+.wc.ot b{color:var(--gold)}
+.wc.ot span{color:rgba(228,184,62,.78)}
+.wc.less{border-color:rgba(201,96,79,.42);background:rgba(201,96,79,.1)}
+.wc.less b{color:#e28b7f}
+.wc.less span{color:rgba(226,139,127,.8)}
+.wc.today{box-shadow:inset 0 0 0 1px rgba(228,184,62,.5)}
+.wc.sel{border-color:var(--gold);background:rgba(228,184,62,.16);color:var(--text)}
+.wc:hover{border-color:var(--line2);color:var(--text)}
+.wc.sel:hover{border-color:var(--gold)}
+@media (max-width:520px){
+  .work-cal{gap:4px}
+  .wc{min-height:44px;border-radius:8px}
+}
 /* 提醒设置：两类提醒共用，每项一个开关 */
 .channels{margin-top:clamp(12px,1vw,16px)}
 .chan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:0 clamp(16px,1.6vw,30px);margin-top:clamp(6px,.5vw,8px)}
@@ -638,23 +693,8 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .foot p + p{margin-top:2px}
 /* iOS 输入框字号不小于 16px，避免聚焦时页面被缩放 */
 @supports (-webkit-touch-callout:none){ .stepper input{font-size:16px} }
-/* 6 项统计要在页头与品牌同排：桌面端收紧卡片尺寸与字号，避免被 1120px 容器挤到第二行；
-   1120px 以下空间不足，改由下面的整行网格接管 */
-@media (min-width:1121px){
-  .stats{gap:5px}
-  .stat{min-width:82px;padding:8px 9px}
-  .stat b{font-size:clamp(1.0625rem,1.1vw,1.1875rem)}
-  .stat span{white-space:nowrap}
-}
-/* 6 项统计与品牌并列会放不下，窄屏先让统计整行铺开，820px 以下再收成两列 */
-@media (max-width:1120px){
-  .stats{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media (max-width:820px){
   .hero{grid-template-columns:1fr}
-  .stats{width:100%}
-  .stat{flex:1;min-width:0}
-  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .ring-box{width:clamp(180px,42vw,220px);height:clamp(180px,42vw,220px)}
   .stepper input{font-size:16px}
   /* 触屏热区不小于 44px */
@@ -667,6 +707,10 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   .water-grid{grid-template-columns:1fr}
   .water-conf{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:14px}
   .water-add{min-height:44px}
+  .work-grid{grid-template-columns:1fr}
+  .work-conf{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:14px}
+  .we-ctrl{width:100%}
+  .we-ctrl .btn{flex:1;min-width:104px}
 }
 @media (max-width:420px){
   .controls{grid-template-columns:1fr}
@@ -872,42 +916,6 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     </div>
   </section>
 
-  <section class="panel channels" aria-label="提醒设置">
-    <h2>提醒设置 <span>两类提醒共用同一套，全开时最不容易漏</span></h2>
-    <div class="chan-grid">
-      <div class="set-row">
-        <div class="set-label">
-          <b>提示音</b><i id="soundNote">到点循环双音，约 1 分钟后自动停止</i>
-          <div class="radio-group" role="radiogroup" aria-label="提示音播放方式">
-            <label><input type="radio" name="soundMode" value="loop" checked><span>循环 1 分钟</span></label>
-            <label><input type="radio" name="soundMode" value="times3"><span>仅播放 3 次</span></label>
-          </div>
-        </div>
-        <label class="switch"><input type="checkbox" id="soundSwitch" checked><span class="track"></span></label>
-      </div>
-      <div class="set-row">
-        <div class="set-label"><b>语音播报</b><i id="voiceNote">直接念出「该起身了」「该喝水了」</i></div>
-        <label class="switch"><input type="checkbox" id="voiceSwitch" checked><span class="track"></span></label>
-      </div>
-      <div class="set-row">
-        <div class="set-label"><b>震动提醒</b><i id="vibrateNote">到点后持续震动约 90 秒，点按横幅即停</i></div>
-        <label class="switch"><input type="checkbox" id="vibrateSwitch" checked><span class="track"></span></label>
-      </div>
-      <div class="set-row">
-        <div class="set-label"><b>桌面通知</b><i id="notifyNote">首次开启时会请求浏览器通知权限</i></div>
-        <label class="switch"><input type="checkbox" id="notifySwitch" checked><span class="track"></span></label>
-      </div>
-      <div class="set-row">
-        <div class="set-label"><b>全屏遮罩</b><i>到点后整页拦截，带倒计时与一键回应</i></div>
-        <label class="switch"><input type="checkbox" id="coverSwitch" checked><span class="track"></span></label>
-      </div>
-    </div>
-    <div class="ch-actions">
-      <button type="button" class="btn" id="testBtn">发送测试提醒（走全部通道）</button>
-    </div>
-    <p class="foot-note">提醒期间标题与图标会闪烁；未回应时每 45 秒再提醒一次（选「仅播放 3 次」时不再补响），5 分钟后自动收起遮罩，转为稍后再提。页面最小化或切到后台仍按真实时间计时；手机震动需页面保持前台亮屏，iPhone 不支持网页震动与通知。</p>
-  </section>
-
   <section class="panel tips" aria-label="活动建议">
     <h2>起身做点什么 <span id="tipNote">休息时会随机点亮 3 项</span></h2>
     <div class="tip-grid" id="tipGrid"></div>
@@ -915,6 +923,73 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
       <span>想做整套训练？囚徒健身有六艺十式与打卡记录</span>
       <a class="btn tips-link" href="https://codershang.github.io/idea-lab/ConvictConditioning/main.html" target="_blank" rel="noopener">打开囚徒健身</a>
     </div>
+  </section>
+
+  <!-- 工时与负荷：早九晚六按 8 小时折算一天，按天填报后动态算月负荷；先算清负荷，再下去摸鱼 -->
+  <section class="panel work" id="workPanel" aria-label="工时与负荷">
+    <h2>工时与负荷 <span id="workSub">早 9:00 – 晚 18:00 · 每天 8 小时</span></h2>
+    <div class="work-grid">
+      <div class="work-main">
+        <div class="work-top">
+          <div class="work-value"><b id="workLoad">100.0</b><i>%</i><span>预计月负荷</span></div>
+          <div class="work-diff" id="workDiff">距目标还差 0 h</div>
+        </div>
+        <div class="work-bar" id="workBar" role="progressbar" aria-label="本月工时负荷进度" aria-valuemin="0" aria-valuemax="200" aria-valuenow="100">
+          <i id="workFill"></i><u id="workMark" aria-hidden="true"></u>
+        </div>
+        <div class="work-meta">
+          <span id="workMetaBase">标准 — h</span>
+          <span id="workMetaSum">累计 0 h</span>
+          <span id="workMetaTarget">目标 — h</span>
+        </div>
+        <p class="work-advice" id="workAdvice">按天填写工时后，这里会算出本月负荷，并告诉你接下来要不要加班。</p>
+      </div>
+      <div class="work-conf">
+        <div class="work-row">
+          <b>目标负荷</b>
+          <div class="stepper">
+            <button type="button" data-wstep="-5" aria-label="目标负荷降低 5 个百分点">−</button>
+            <input id="goalInput" type="number" min="100" max="200" step="5" value="120" inputmode="numeric" aria-label="目标月负荷百分比">
+            <button type="button" data-wstep="5" aria-label="目标负荷提高 5 个百分点">+</button>
+            <em>%</em>
+          </div>
+        </div>
+        <div class="quick" role="group" aria-label="常用目标负荷">
+          <button type="button" data-wgoal-pct="100">100%</button>
+          <button type="button" data-wgoal-pct="120">120%</button>
+          <button type="button" data-wgoal-pct="140">140%</button>
+          <button type="button" data-wgoal-pct="150">150%</button>
+          <button type="button" data-wgoal-pct="160">160%</button>
+          <button type="button" data-wgoal-pct="170">170%</button>
+          <button type="button" data-wgoal-pct="180">180%</button>
+        </div>
+        <p class="work-src">标准工时 = 当月周一至周五天数 × 8 小时，月负荷 = 累计工时 ÷ 标准工时。没单独改过的日子按默认计：工作日 8 小时（9:00–18:00，含 1 小时午休）、周末 0 小时；加班或请假就在月历里点那天改。法定节假日与调休没有内置，遇到就在对应日期手动填。</p>
+      </div>
+    </div>
+    <div class="work-entry">
+      <div class="we-label">
+        <b id="weDay">今天</b>
+        <i id="weNote">默认 8 小时</i>
+      </div>
+      <div class="we-ctrl">
+        <div class="stepper">
+          <button type="button" data-wadj="-0.5" aria-label="这天工时减少半小时">−</button>
+          <input id="weInput" type="number" min="0" max="24" step="0.5" inputmode="decimal" aria-label="这天的工作小时数">
+          <button type="button" data-wadj="0.5" aria-label="这天工时增加半小时">+</button>
+          <em>小时</em>
+        </div>
+        <div class="quick" role="group" aria-label="常用工时">
+          <button type="button" data-wh="0">0h</button>
+          <button type="button" data-wh="4">4h</button>
+          <button type="button" data-wh="8">8h</button>
+          <button type="button" data-wh="11">11h</button>
+          <button type="button" data-wh="12">12h</button>
+        </div>
+        <button type="button" class="btn" id="weToday" disabled>回到今天</button>
+        <button type="button" class="btn" id="weReset" disabled>恢复默认</button>
+      </div>
+    </div>
+    <div class="work-cal" id="workCal" role="group" aria-label="本月工时月历"></div>
   </section>
 
   <!-- 摸鱼小游戏：标签栏切面板，再加玩法时补一个 game-tab 与对应 game-pane 即可 -->
@@ -1153,6 +1228,42 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     <p class="foot-note">浏览器不允许网页直接修改启动页或主页，这是安全限制；按上面的路径手动设置一次即可。这里固定使用 GitHub Pages 的在线地址，本地打开时复制到的也是该地址。</p>
   </section>
 
+  <section class="panel channels" aria-label="提醒设置">
+    <h2>提醒设置 <span>两类提醒共用同一套，全开时最不容易漏</span></h2>
+    <div class="chan-grid">
+      <div class="set-row">
+        <div class="set-label">
+          <b>提示音</b><i id="soundNote">到点循环双音，约 1 分钟后自动停止</i>
+          <div class="radio-group" role="radiogroup" aria-label="提示音播放方式">
+            <label><input type="radio" name="soundMode" value="loop" checked><span>循环 1 分钟</span></label>
+            <label><input type="radio" name="soundMode" value="times3"><span>仅播放 3 次</span></label>
+          </div>
+        </div>
+        <label class="switch"><input type="checkbox" id="soundSwitch" checked><span class="track"></span></label>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>语音播报</b><i id="voiceNote">直接念出「该起身了」「该喝水了」</i></div>
+        <label class="switch"><input type="checkbox" id="voiceSwitch" checked><span class="track"></span></label>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>震动提醒</b><i id="vibrateNote">到点后持续震动约 90 秒，点按横幅即停</i></div>
+        <label class="switch"><input type="checkbox" id="vibrateSwitch" checked><span class="track"></span></label>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>桌面通知</b><i id="notifyNote">首次开启时会请求浏览器通知权限</i></div>
+        <label class="switch"><input type="checkbox" id="notifySwitch" checked><span class="track"></span></label>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>全屏遮罩</b><i>到点后整页拦截，带倒计时与一键回应</i></div>
+        <label class="switch"><input type="checkbox" id="coverSwitch" checked><span class="track"></span></label>
+      </div>
+    </div>
+    <div class="ch-actions">
+      <button type="button" class="btn" id="testBtn">发送测试提醒（走全部通道）</button>
+    </div>
+    <p class="foot-note">提醒期间标题与图标会闪烁；未回应时每 45 秒再提醒一次（选「仅播放 3 次」时不再补响），5 分钟后自动收起遮罩，转为稍后再提。页面最小化或切到后台仍按真实时间计时；手机震动需页面保持前台亮屏，iPhone 不支持网页震动与通知。</p>
+  </section>
+
   <section class="panel data" aria-label="数据管理">
     <h2>数据 <span>单项只清本类记录，全部清除才回到默认</span></h2>
     <div class="data-grid">
@@ -1165,11 +1276,15 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
         <button type="button" class="btn danger" id="clearWater">清空</button>
       </div>
       <div class="set-row">
-        <div class="set-label"><b>全部本地数据</b><i>久坐、饮水、提醒设置、扫雷、数独、五子棋与象棋成绩和页面缓存一并清除，回到第一次打开的样子</i></div>
+        <div class="set-label"><b>本月工时</b><i id="dataWorkNote">还没有单独填报，工作日按 8 小时计</i></div>
+        <button type="button" class="btn danger" id="clearWork">清空</button>
+      </div>
+      <div class="set-row">
+        <div class="set-label"><b>全部本地数据</b><i>久坐、饮水、工时、提醒设置、扫雷、数独、五子棋与象棋成绩和页面缓存一并清除，回到第一次打开的样子</i></div>
         <button type="button" class="btn danger" id="clearAll">全部清除</button>
       </div>
     </div>
-    <p class="foot-note">「清空」只动对应那一类记录，提醒与计时照常；「全部清除」则连提醒设置、计时进度、扫雷、数独、五子棋与象棋成绩和本页缓存一起抹掉，页面随后自动刷新，等同第一次打开。误点了补水按钮，可先在补水卡里连点「撤销上一杯」，一路撤回今天任意一次记录。为防止误清，三个按钮都是点一次上膛、再点一次才真正执行。</p>
+    <p class="foot-note">「清空」只动对应那一类记录，提醒与计时照常；「全部清除」则连提醒设置、计时进度、工时填报、扫雷、数独、五子棋与象棋成绩和本页缓存一起抹掉，页面随后自动刷新，等同第一次打开。误点了补水按钮，可先在补水卡里连点「撤销上一杯」，一路撤回今天任意一次记录。为防止误清，四个按钮都是点一次上膛、再点一次才真正执行。</p>
   </section>
 
   <section class="author" aria-label="关于作者">
@@ -1893,6 +2008,174 @@ function undoWater(){
   render();
 }
 
+/* ---------------- 工时与负荷 ----------------
+   早 9:00–晚 18:00 按 8 小时折算一天：工作日默认记 8 小时、周末默认 0 小时，
+   只有加班或请假的日子才需要单独改。月负荷 = 累计工时 ÷ 标准工时，
+   标准工时 = 当月周一至周五天数 × 8；法定节假日与调休没进模型，遇到就手动改那天。 */
+const HKEY = 'sitrem_work_v1';
+const WORK_STDH = 8;
+const WORK_TMIN = 100, WORK_TMAX = 200, WORK_TDEF = 120;
+const WEEK_NAME = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+let work = {month:'', target:WORK_TDEF, days:{}};
+let workSel = '', workManual = false, workSnap = null, workAdviceHTML = '', workCalSig = '';
+
+const round1 = n => Math.round(Number(n) * 10) / 10;
+const num1 = n => { const v = round1(n); return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+const fmtH = n => num1(n) + 'h';
+const monthKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+const dayKey = (y, m, d) => y + '-' + pad(m + 1) + '-' + pad(d);
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+const weekdayOf = (y, m, d) => { const w = new Date(y, m, d).getDay(); return w === 0 ? 7 : w; };
+const isWorkday = (y, m, d) => weekdayOf(y, m, d) <= 5;
+const defaultHours = (y, m, d) => isWorkday(y, m, d) ? WORK_STDH : 0;
+const hasDay = key => Object.prototype.hasOwnProperty.call(work.days, key);
+
+function hoursOf(key){
+  if(hasDay(key)) return work.days[key];
+  const p = key.split('-');
+  return defaultHours(+p[0], +p[1] - 1, +p[2]);
+}
+function loadWork(){
+  let d = null;
+  try{ d = JSON.parse(localStorage.getItem(HKEY) || 'null'); }catch(e){}
+  if(d && typeof d === 'object'){
+    work.target = clampInt(d.target, WORK_TMIN, WORK_TMAX, WORK_TDEF);
+    if(d.month === monthKey(new Date()) && d.days && typeof d.days === 'object'){
+      Object.keys(d.days).forEach(k => {
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        const v = Number(d.days[k]);
+        if(Number.isFinite(v) && v >= 0 && v <= 24) work.days[k] = round1(v);
+      });
+    }
+  }
+  /* 只保留当前月：跨月打开就是新的一月，工时从零算，目标负荷继续沿用 */
+  work.month = monthKey(new Date());
+  workSel = todayKey();
+}
+function saveWork(){ if(wiping) return; try{ localStorage.setItem(HKEY, JSON.stringify(work)); }catch(e){} }
+/* 页面开着跨月：清空上个月的填报，目标留着；只是跨天的话不用动数据 */
+function syncWorkMonth(){
+  const mk = monthKey(new Date());
+  if(work.month === mk) return;
+  work.month = mk; work.days = {}; workSel = todayKey(); workManual = false;
+  saveWork();
+  showBanner('新的一月开始：上月工时已归零，目标负荷 ' + work.target + '% 继续沿用', '', 6000);
+}
+function workCalc(){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const total = daysInMonth(y, m), today = todayKey();
+  let workdays = 0, sum = 0, filled = 0, remainWork = 0;
+  for(let d = 1; d <= total; d++){
+    const key = dayKey(y, m, d);
+    if(isWorkday(y, m, d)){ workdays++; if(key >= today) remainWork++; }
+    sum += hoursOf(key);
+    if(hasDay(key)) filled++;
+  }
+  const std = workdays * WORK_STDH;
+  const target = std * work.target / 100;
+  workSnap = {y, m, total, workdays, std, target, sum, filled, remainWork, pct: std > 0 ? sum / std * 100 : 0, gap: target - sum, today};
+  return workSnap;
+}
+/* 一句话回答「接下来要不要加班」：已达标就正常下班，没达标就把缺口摊到剩余工作日 */
+function workAdvice(c){
+  if(c.gap <= 0.05){
+    return '预计 <b>' + c.pct.toFixed(1) + '%</b>，已达到 ' + work.target + '% 的目标' +
+      (c.remainWork > 0 ? '，剩余 ' + c.remainWork + ' 个工作日按 8 小时正常下班就行。' : '，本月不用再加班。');
+  }
+  if(c.remainWork > 0){
+    const per = c.gap / c.remainWork;
+    const daily = WORK_STDH + per;
+    /* 高目标（如 200%）摊到工作日会超出一天能干的上限，不能只盯着工作日算 */
+    if(daily > 16) return '还差 <b>' + num1(c.gap) + ' 小时</b>达标：摊到剩余 <b>' + c.remainWork + '</b> 个工作日，每天得干 <b>' + num1(daily) + ' 小时</b>，工作日已经装不下，只能把周末也算进来。';
+    return '还差 <b>' + num1(c.gap) + ' 小时</b>达标：剩余 <b>' + c.remainWork + '</b> 个工作日（含今天），平均每天做到 <b>' + num1(daily) + ' 小时</b>' +
+      (per >= 0.1 ? '，即每天多留 ' + num1(per) + ' 小时。' : '，基本按点下班即可。');
+  }
+  return '本月工作日已经过完，还差 <b>' + num1(c.gap) + ' 小时</b>，只能靠周末补回来了。';
+}
+function paintWorkCal(c){
+  const box = $('workCal');
+  if(!box) return;
+  const first = weekdayOf(c.y, c.m, 1);
+  const heads = ['一', '二', '三', '四', '五', '六', '日'];
+  let html = '';
+  for(let i = 0; i < 7; i++) html += '<div class="wc-h' + (i > 4 ? ' we' : '') + '">' + heads[i] + '</div>';
+  for(let i = 1; i < first; i++) html += '<div class="wc-gap" aria-hidden="true"></div>';
+  for(let d = 1; d <= c.total; d++){
+    const key = dayKey(c.y, c.m, d);
+    const wd = weekdayOf(c.y, c.m, d);
+    const h = hoursOf(key), def = defaultHours(c.y, c.m, d);
+    const cls = ['wc'];
+    if(wd > 5) cls.push('we');
+    if(h > def + 0.001) cls.push('ot');
+    else if(h < def - 0.001) cls.push('less');
+    if(key === c.today) cls.push('today');
+    if(key === workSel) cls.push('sel');
+    const txt = h > 0 ? fmtH(h) : (wd > 5 ? '休' : '0h');
+    html += '<button type="button" class="' + cls.join(' ') + '" data-wday="' + key + '" aria-pressed="' + (key === workSel ? 'true' : 'false') + '" aria-label="' + (c.m + 1) + ' 月 ' + d + ' 日 ' + WEEK_NAME[wd] + '，' + (h > 0 ? num1(h) + ' 小时' : '不计工时') + '"><b>' + d + '</b><span>' + txt + '</span></button>';
+  }
+  box.innerHTML = html;
+}
+function renderWorkEntry(c){
+  const p = workSel.split('-');
+  const y = +p[0], m = +p[1] - 1, d = +p[2];
+  const wd = weekdayOf(y, m, d), def = defaultHours(y, m, d), h = hoursOf(workSel);
+  setText($('weDay'), (workSel === c.today ? '今天 · ' : '') + (m + 1) + ' 月 ' + d + ' 日 · ' + WEEK_NAME[wd]);
+  let note;
+  if(!hasDay(workSel)) note = def > 0 ? '默认 8 小时（9:00–18:00，含 1 小时午休）' : '周末默认不计工时，填了就算加班';
+  else if(h > def) note = '比默认多 ' + num1(h - def) + ' 小时 · 加班';
+  else if(h < def) note = '比默认少 ' + num1(def - h) + ' 小时 · 请假或调休';
+  else note = '与默认一致 · ' + num1(h) + ' 小时';
+  setText($('weNote'), note);
+  const inp = $('weInput');
+  if(inp && document.activeElement !== inp) inp.value = num1(h);
+  $('weReset').disabled = !hasDay(workSel);
+  $('weToday').disabled = workSel === c.today;
+  document.querySelectorAll('[data-wh]').forEach(b => b.classList.toggle('on', Math.abs(Number(b.dataset.wh) - h) < 0.001));
+}
+function renderWork(){
+  syncWorkMonth();
+  const c = workCalc();
+  /* 跨过午夜：没手动选过别的日子时，「今天」自己跟过去 */
+  if(!workManual && workSel !== c.today) workSel = c.today;
+  const reached = c.pct >= work.target - 0.05;
+  $('workPanel').classList.toggle('ok', reached);
+  setText($('workSub'), '早 9:00 – 晚 18:00 · 每天 8 小时 · 本月 ' + c.workdays + ' 个工作日');
+  setText($('workLoad'), c.pct.toFixed(1));
+  const diffTxt = c.gap > 0.05 ? '距目标还差 ' + num1(c.gap) + ' h' : c.gap < -0.05 ? '已超目标 ' + num1(-c.gap) + ' h' : '正好卡在目标线上';
+  setText($('workDiff'), diffTxt);
+  setText($('workMetaBase'), c.workdays + ' 个工作日 · 标准 ' + num1(c.std) + ' h');
+  setText($('workMetaSum'), '累计 ' + num1(c.sum) + ' h');
+  setText($('workMetaTarget'), '目标 ' + work.target + '% = ' + num1(c.target) + ' h');
+  $('workFill').style.width = Math.min(100, c.pct / 2).toFixed(2) + '%';
+  $('workMark').style.left = (work.target / 2).toFixed(2) + '%';
+  $('workBar').setAttribute('aria-valuenow', c.pct.toFixed(1));
+  const adv = workAdvice(c);
+  if(adv !== workAdviceHTML){ workAdviceHTML = adv; $('workAdvice').innerHTML = adv; }
+  /* 月历只在数据或选中日变化时重画，免得每 500 ms 重建三十多个按钮 */
+  const sig = work.month + '|' + workSel + '|' + c.today + '|' + JSON.stringify(work.days);
+  if(sig !== workCalSig){ workCalSig = sig; paintWorkCal(c); }
+  renderWorkEntry(c);
+}
+function setWorkHours(key, hours){
+  const p = key.split('-');
+  const def = defaultHours(+p[0], +p[1] - 1, +p[2]);
+  const v = Math.min(24, Math.max(0, round1(hours)));
+  if(!Number.isFinite(v)) return;
+  if(Math.abs(v - def) < 0.001) delete work.days[key];   // 填回默认值就当没改，月历里不留痕迹
+  else work.days[key] = v;
+  saveWork(); renderWork();
+}
+function syncWorkTargetUI(){
+  const inp = $('goalInput');
+  if(inp && document.activeElement !== inp) inp.value = work.target;
+  document.querySelectorAll('[data-wgoal-pct]').forEach(b => b.classList.toggle('on', Number(b.dataset.wgoalPct) === work.target));
+}
+function setWorkTarget(pct){
+  work.target = clampInt(pct, WORK_TMIN, WORK_TMAX, WORK_TDEF);
+  saveWork(); syncWorkTargetUI(); renderWork();
+}
+
 /* ---------------- 数据管理 ---------------- */
 /* 两段式确认：第一次点只是上膛，3 秒内再点一次才执行，避免清数据也误触 */
 function armConfirm(btn, run){
@@ -1918,6 +2201,8 @@ function armConfirm(btn, run){
 function renderDataNotes(){
   setText($('dataWaterNote'), water.ml + ' ml · ' + water.cups + ' 杯');
   setText($('dataSitNote'), '起身 ' + stats.stands + ' 次 · 久坐 ' + fmtDur(stats.sitSec/60) + ' · 活动 ' + fmtDur(stats.restSec/60));
+  const c = workSnap;
+  setText($('dataWorkNote'), c ? '单独填报 ' + c.filled + ' 天 · 预计负荷 ' + c.pct.toFixed(1) + '%' : '还没有单独填报，工作日按 8 小时计');
 }
 function clearWaterData(){
   resetWaterDay();
@@ -1931,6 +2216,13 @@ function clearSitData(){
   saveStats();
   showBanner('今日久坐与起身记录已清零，计时与提醒不受影响', '', 5000);
   render();
+}
+function clearWorkData(){
+  work.days = {};
+  workSel = todayKey(); workManual = false;
+  saveWork();
+  showBanner('本月工时填报已清零，工作日回到默认 8 小时，目标负荷 ' + work.target + '% 保留', '', 5000);
+  renderWork();
 }
 function clearAllData(){
   /* 先把“不再写回”的旗立起来，再动存储，最后才刷新 */
@@ -2158,6 +2450,7 @@ function render(){
   setText($('stWater'), water.ml + ' ml');
   if(coverOpen && activeAlert === 'stand') $('coverTime').textContent = fmtClock(remain);
   renderWater();
+  renderWork();
   renderMic();
   renderDataNotes();
 }
@@ -2307,7 +2600,8 @@ document.addEventListener('keydown', e => {
 });
 
 const STEP_MAX = {sit:180, rest:30};
-document.querySelectorAll('.stepper button').forEach(btn => {
+/* 只绑久坐/活动那两个步进器：工时卡里的步进器另走 data-wadj / data-wstep */
+document.querySelectorAll('.stepper button[data-step]').forEach(btn => {
   btn.addEventListener('click', () => {
     const parts = btn.dataset.step.split(':');
     const key = parts[0], delta = Number(parts[1]);
@@ -2390,6 +2684,30 @@ document.querySelectorAll('[data-wgoal]').forEach(b => {
 });
 document.querySelectorAll('.water-add').forEach(b => b.addEventListener('click', () => logWater(Number(b.dataset.add))));
 $('waterUndo').addEventListener('click', undoWater);
+/* 工时：点月历任意一天切到那天，再在填报行里改；填回默认值就自动清掉覆盖 */
+$('workCal').addEventListener('click', e => {
+  const b = e.target.closest('[data-wday]');
+  if(!b) return;
+  workSel = b.dataset.wday; workManual = true;
+  renderWork();
+});
+document.querySelectorAll('[data-wadj]').forEach(b => {
+  b.addEventListener('click', () => setWorkHours(workSel, hoursOf(workSel) + Number(b.dataset.wadj)));
+});
+document.querySelectorAll('[data-wh]').forEach(b => {
+  b.addEventListener('click', () => setWorkHours(workSel, Number(b.dataset.wh)));
+});
+document.querySelectorAll('[data-wstep]').forEach(b => {
+  b.addEventListener('click', () => setWorkTarget(work.target + Number(b.dataset.wstep)));
+});
+document.querySelectorAll('[data-wgoal-pct]').forEach(b => {
+  b.addEventListener('click', () => setWorkTarget(Number(b.dataset.wgoalPct)));
+});
+$('weInput').addEventListener('change', e => setWorkHours(workSel, Number(e.target.value)));
+$('goalInput').addEventListener('change', e => setWorkTarget(Number(e.target.value)));
+$('weReset').addEventListener('click', () => { delete work.days[workSel]; saveWork(); renderWork(); });
+$('weToday').addEventListener('click', () => { workSel = todayKey(); workManual = false; renderWork(); });
+$('clearWork').addEventListener('click', () => armConfirm($('clearWork'), clearWorkData));
 $('clearSit').addEventListener('click', () => armConfirm($('clearSit'), clearSitData));
 $('clearWater').addEventListener('click', () => armConfirm($('clearWater'), clearWaterData));
 $('clearAll').addEventListener('click', () => armConfirm($('clearAll'), clearAllData));
@@ -5688,7 +6006,7 @@ function init(){
   $('tipGrid').innerHTML = TIPS.map((t, i) =>
     '<div class="tip"><span class="n">' + (i < 9 ? '0' : '') + (i+1) + '</span><b>' + t.t + '</b><p>' + t.d + '</p></div>'
   ).join('');
-  loadCfg(); loadStats(); loadWater(); restorePhase();
+  loadCfg(); loadStats(); loadWater(); loadWork(); restorePhase();
   $('sitInput').value = cfg.sit;
   $('restInput').value = cfg.rest;
   $('soundSwitch').checked = cfg.sound;
@@ -5697,7 +6015,7 @@ function init(){
   $('coverSwitch').checked = cfg.cover;
   $('standSwitch').checked = cfg.standOn;
   $('waterSwitch').checked = cfg.water;
-  markQuick(); markWaterChips(); syncNotifyRow(); syncVibrateRow(); syncSoundRow(); syncVoiceRow(); paintTips(false);
+  markQuick(); markWaterChips(); syncWorkTargetUI(); syncNotifyRow(); syncVibrateRow(); syncSoundRow(); syncVoiceRow(); paintTips(false);
   renderHomeSetup();
   if(mode === 'idle') phaseLen = cfg.sit * 60000;
   if((mode === 'sitting' || mode === 'resting') && cfg.water && water.ml < cfg.wgoal) planWater(cfg.wgap);
