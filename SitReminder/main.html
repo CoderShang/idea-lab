@@ -28,7 +28,9 @@ button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .brand p{font-size:clamp(.6875rem,.55vw,.75rem);color:var(--dim);letter-spacing:.14em;margin-top:3px}
 .stats{display:flex;flex:1 1 auto;justify-content:flex-end;gap:clamp(8px,.75vw,11px);flex-wrap:wrap}
 .stat{flex:1 1 0;min-width:clamp(78px,5.9vw,100px);padding:clamp(8px,.7vw,11px) clamp(11px,.85vw,15px);background:var(--panel);border:1px solid var(--line);border-radius:clamp(10px,.8vw,13px)}
-.stat b{display:block;font-size:clamp(1.1875rem,1.1vw,1.375rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.stat b{display:block;font-size:clamp(1.0625rem,1vw,1.25rem);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+/* 值变长时（如「7 小时 31 分」「1700 ml」）缩一档字号，不把卡片右边距压没 */
+.stat b.long{font-size:clamp(.8125rem,.72vw,.9375rem)}
 .stat span{font-size:clamp(.6563rem,.56vw,.71875rem);color:var(--muted);letter-spacing:.08em;white-space:nowrap}
 /* 寿命折损：用警示色，与正常的金色统计区分；
    标签里的「约等于」用文字而不是 ≈ 符号，小字号下符号容易看不清、被误读 */
@@ -2443,11 +2445,19 @@ function render(){
   else if(mode === 'sitting'){ setText(main,'暂停计时'); setText(skip,'跳过本轮'); skip.disabled = false; reset.disabled = false; }
   else if(mode === 'resting'){ setText(main,'提前结束休息'); setText(skip,'暂停休息'); skip.disabled = false; reset.disabled = false; }
   else { setText(main,'继续计时'); setText(skip,'跳过本轮'); skip.disabled = true; reset.disabled = false; }
-  setText($('stStands'), String(stats.stands));
-  setText($('stSit'), fmtDur(stats.sitSec/60));
-  setText($('stLife'), fmtDur(lifeLossMin(stats.sitSec, stats.restSec, stats.stands)));
-  setText($('stRest'), fmtDur(stats.restSec/60));
-  setText($('stWater'), water.ml + ' ml');
+  /* 统计值变长时缩字号：短值保持醒目，长值（如「7 小时 31 分」）换成 13–15px，不挤压右边距 */
+  const statVals = [
+    ['stStands', String(stats.stands)],
+    ['stSit', fmtDur(stats.sitSec/60)],
+    ['stLife', fmtDur(lifeLossMin(stats.sitSec, stats.restSec, stats.stands))],
+    ['stRest', fmtDur(stats.restSec/60)],
+    ['stWater', water.ml + ' ml']
+  ];
+  for(const [sid, txt] of statVals){
+    const el = $(sid);
+    setText(el, txt);
+    el.classList.toggle('long', txt.length > 5);
+  }
   if(coverOpen && activeAlert === 'stand') $('coverTime').textContent = fmtClock(remain);
   renderWater();
   renderWork();
@@ -4681,13 +4691,15 @@ function gkAiTurn(){
   if(gomoku.busy || gomoku.over || gomoku.mode!=='solo') return;
   gomoku.busy=true;
   gkSay('电脑思考中…');
+  /* 落子前留一段能看清的思考时间：80 毫秒就落子会让人以为对面没走 */
+  const wait=gomoku.level==='easy'?420:(gomoku.level==='hard'?680:540);
   setTimeout(function(){
     gomoku.busy=false;
     if(gomoku.over || gomoku.mode!=='solo' || gomoku.turn!==2) return;
     const i=gkBestMove(gomoku.board, 2, gomoku.level);
     if(i<0){ gkEnd(0); return; }
     gkPlace(i, true);
-  }, 80);
+  }, wait);
 }
 function gkRematch(){
   gameResultHide('gkResult');
@@ -4857,8 +4869,8 @@ function initGomoku(){
     }
   });
   gomoku.link.mount($('gkNet'));
-  /* 联机小游戏默认停在联机模式，想单机可以手动切换 */
-  gomoku.mode='net';
+  /* 默认停在单机，想联机再在顶部切「联机」 */
+  gomoku.mode='solo';
   gkMarkDiff(); gkMarkMode();
   gkBind();
   gkNew(1);
@@ -5325,6 +5337,17 @@ function xqAct(i){
     xqPaintAll();
     xqSay('已选中'+(xiangqi.turn===1?'红':'黑')+XQ_CHAR[p]+' · 绿点为可走位置');
   }else if(xiangqi.sel>=0){
+    /* 点到走不了的敌子：说清原因并保留选中，不让人以为“被吃了却没反应” */
+    if(p && xqSide(p)!==xiangqi.turn){
+      const raw=xqMovesFrom(xiangqi.board, xiangqi.sel);
+      const kind=xiangqi.board[xiangqi.sel]&7;
+      if(raw.indexOf(i)<0){
+        xqSay(kind===1?'帅/将只能沿直线走一格，且不能出九宫':'这枚子走不到这个位置', 'lose');
+      }else{
+        xqSay('这步走完会被将军'+(kind===1?'或与对方将帅照面':'')+'，不能走', 'lose');
+      }
+      return;
+    }
     xiangqi.sel=-1; xiangqi.targets=[]; xqPaintAll();
   }
 }
@@ -5332,13 +5355,15 @@ function xqAiTurn(){
   if(xiangqi.busy || xiangqi.over || xiangqi.mode!=='solo') return;
   xiangqi.busy=true;
   xqSay('电脑思考中…');
+  /* 先停一段再开始搜索：搜索本身几百毫秒，加上这段后落子过程更接近真人 */
+  const wait=xiangqi.level==='easy'?400:(xiangqi.level==='hard'?680:540);
   setTimeout(function(){
     xiangqi.busy=false;
     if(xiangqi.over || xiangqi.mode!=='solo' || xiangqi.turn!==2) return;
     const mv=xqBestMove(xiangqi.board, 2, xiangqi.level);
     if(!mv){ xqEnd(1, '黑方无子可走'); return; }
     xqMove(mv.f, mv.t, true);
-  }, 60);
+  }, wait);
 }
 function xqRematch(){
   gameResultHide('xqResult');
@@ -5512,8 +5537,8 @@ function initXiangqi(){
     }
   });
   xiangqi.link.mount($('xqNet'));
-  /* 象棋同样默认联机，单机模式在顶部切换 */
-  xiangqi.mode='net';
+  /* 象棋默认也是单机，联机在顶部切换 */
+  xiangqi.mode='solo';
   xqMarkDiff(); xqMarkMode();
   xqBind();
   xqNew(1);
